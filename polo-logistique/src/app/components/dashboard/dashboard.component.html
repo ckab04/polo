@@ -1,0 +1,98 @@
+<div class="dashboard">
+
+  <!-- ── KPIs ─────────────────────────────────────────────── -->
+  <div class="kpi-grid">
+    @for (k of kpis; track k.label) {
+      <div class="kpi-card"
+           [style.border-top-color]="k.color"
+           [class.kpi-card--clickable]="k.route !== null"
+           (click)="k.route !== null && navigate(k.route)">
+        <div class="kpi-icon">{{ k.icon }}</div>
+        <div class="kpi-val" [style.color]="k.color">{{ k.val }}</div>
+        <div class="kpi-label">{{ k.label }}</div>
+        @if (k.route !== null) { <div class="kpi-hint">Voir →</div> }
+      </div>
+    }
+  </div>
+
+  <!-- ── Alertes ───────────────────────────────────────────── -->
+  @if (inv.alertes().length > 0) {
+    <div class="alertes-box">
+      <div class="alertes-title">⚠️ À réapprovisionner</div>
+      <div class="alertes-body">
+        @for (p of ruptures; track p.id) {
+          <div class="alert-item">
+            <span class="alert-dot alert-dot--red"></span>
+            <span class="alert-item-nom">{{ p.nom }}</span>
+            <span class="alert-item-qty alert-item-qty--red">0 / {{ p.min }} {{ p.unite }}</span>
+          </div>
+        }
+        @for (p of faibles; track p.id) {
+          <div class="alert-item">
+            <span class="alert-dot alert-dot--orange"></span>
+            <span class="alert-item-nom">{{ p.nom }}</span>
+            <span class="alert-item-qty alert-item-qty--orange">{{ p.stock }} / {{ p.min }} {{ p.unite }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ── Vue d'ensemble des catégories ────────────────────── -->
+  <div class="overview-card">
+    <div class="overview-header">Vue d'ensemble</div>
+    @for (cat of inv.categories(); track cat) {
+      @let s = catSummary(cat);
+      <div class="cat-row">
+        <span class="cat-name">{{ cat }}</span>
+        <span class="dots">
+          @for (p of s.produits; track p.id) {
+            <span class="dot" [style.background]="dotColor(p)"></span>
+          }
+        </span>
+        @if (s.nbRupture > 0 || s.nbFaible > 0) {
+          <span class="cat-badge"
+                [class.cat-badge--red]="s.nbRupture > 0"
+                [class.cat-badge--orange]="s.nbRupture === 0 && s.nbFaible > 0">
+            {{ s.nbRupture > 0 ? s.nbRupture + ' rupture' + (s.nbRupture > 1 ? 's' : '') : s.nbFaible + ' faible' + (s.nbFaible > 1 ? 's' : '') }}
+          </span>
+        } @else {
+          <span class="cat-ok">✓</span>
+        }
+      </div>
+    }
+    <div class="overview-footer">
+      <button class="overview-footer-link" (click)="navigate('/inventaire')">Gérer l'inventaire →</button>
+    </div>
+  </div>
+
+  <!-- ── Derniers mouvements ──────────────────────────────── -->
+  <div class="section-card">
+    <div class="section-header">
+      <span>🕐 Derniers mouvements</span>
+      <button class="header-action" (click)="navigate('/mouvements')">Voir tous →</button>
+    </div>
+    @if (inv.mouvements().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon">📭</span>
+        <span>Aucun mouvement enregistré</span>
+      </div>
+    } @else {
+      @for (m of inv.mouvements().slice(0, 5); track m.id) {
+        <div class="mouv-row">
+          <span class="mouv-icon">{{ m.type === 'entree' ? '📥' : '📤' }}</span>
+          <div class="mouv-body">
+            <span class="mouv-nom">{{ m.produitNom }}</span>
+            <span class="mouv-meta">{{ m.date }}{{ m.note ? ' · ' + m.note : '' }}</span>
+          </div>
+          <span class="mouv-badge"
+                [class.mouv-badge--green]="m.type === 'entree'"
+                [class.mouv-badge--red]="m.type === 'sortie'">
+            {{ m.type === 'entree' ? '+' : '−' }}{{ m.quantite }}
+          </span>
+        </div>
+      }
+    }
+  </div>
+
+</div>

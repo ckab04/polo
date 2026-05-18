@@ -1,0 +1,177 @@
+<div class="rapport">
+
+  <!-- ── Page actions ──────────────────────────────────────── -->
+  <div class="page-actions">
+    <button class="btn-print no-print" (click)="print()">🖨️ Imprimer</button>
+  </div>
+
+  <!-- ── Hero header ───────────────────────────────────────── -->
+  <div class="hero">
+    <div class="hero-top">
+      <div class="hero-label">RAPPORT DOMINICAL</div>
+      <div class="hero-org">Pôle Logistique · Impact Centre Chrétien La Défense</div>
+      <div class="hero-date">{{ dateComplete }}</div>
+    </div>
+
+    <div class="hero-divider"></div>
+
+    <div class="hero-score">
+      <div class="score-circle-wrap">
+        <svg class="score-svg" width="80" height="80" viewBox="0 0 80 80">
+          <circle class="arc-track" cx="40" cy="40" r="32"/>
+          <circle class="arc-fill" cx="40" cy="40" r="32"
+                  [class.arc-fill--warn]="pctOk < 100"
+                  [attr.stroke-dasharray]="arcCircumference"
+                  [attr.stroke-dashoffset]="arcOffset"/>
+        </svg>
+        <div class="score-text">
+          <span class="score-pct">{{ pctOk }}%</span>
+          <span class="score-label">stocks OK</span>
+        </div>
+      </div>
+      <div class="score-pills">
+        <div class="score-pill score-pill--green">
+          <span class="pill-val">{{ nbOk }}</span>
+          <span class="pill-lbl">OK</span>
+        </div>
+        <div class="score-pill score-pill--orange" [style.opacity]="faibles.length ? 1 : .3">
+          <span class="pill-val">{{ faibles.length }}</span>
+          <span class="pill-lbl">Faibles</span>
+        </div>
+        <div class="score-pill score-pill--red" [style.opacity]="ruptures.length ? 1 : .3">
+          <span class="pill-val">{{ ruptures.length }}</span>
+          <span class="pill-lbl">Ruptures</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Shopping list ─────────────────────────────────────── -->
+  @if (inv.alertes().length === 0) {
+    <div class="all-good">
+      <div class="all-good-icon">✅</div>
+      <div class="all-good-title">Tous les stocks sont suffisants</div>
+      <div class="all-good-sub">Rien à acheter cette semaine</div>
+    </div>
+  } @else {
+    <div class="section-card">
+      <div class="section-header section-header--shopping">
+        <span>🛒 Liste d'achats</span>
+        <span class="section-count">{{ inv.alertes().length }} produit{{ inv.alertes().length > 1 ? 's' : '' }}</span>
+      </div>
+
+      @if (ruptures.length > 0) {
+        <div class="tier-label tier-label--red">🔴 Rupture totale — priorité haute</div>
+        @for (p of ruptures; track p.id) {
+          <div class="achat-row achat-row--rupture">
+            <div class="achat-info">
+              <span class="achat-nom">{{ p.nom }}</span>
+              <span class="achat-cat">{{ p.categorie }}</span>
+            </div>
+            <div class="achat-right">
+              <span class="achat-needed">À acheter : min {{ p.min }} {{ p.unite }}</span>
+              <span class="achat-chip achat-chip--red">0 en stock</span>
+            </div>
+          </div>
+        }
+      }
+
+      @if (faibles.length > 0) {
+        <div class="tier-label tier-label--orange">🟡 Stock faible — à réapprovisionner</div>
+        @for (p of faibles; track p.id) {
+          <div class="achat-row achat-row--faible">
+            <div class="achat-info">
+              <span class="achat-nom">{{ p.nom }}</span>
+              <span class="achat-cat">{{ p.categorie }}</span>
+            </div>
+            <div class="achat-right">
+              <span class="achat-needed">{{ p.stock }} → {{ p.min }} {{ p.unite }}</span>
+              <span class="achat-chip achat-chip--orange">+{{ p.min - p.stock }} à acheter</span>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- ── Stock complet ──────────────────────────────────────── -->
+  <div class="section-card">
+    <div class="section-header section-header--navy">📊 État complet des stocks</div>
+    @for (cat of inv.categories(); track cat) {
+      <div class="cat-group">
+        <div class="cat-group-label" (click)="toggleCatFull(cat)" role="button">
+          <span class="full-chevron" [class.full-chevron--open]="!isCatFullCollapsed(cat)">›</span>
+          {{ cat }}
+        </div>
+        @if (!isCatFullCollapsed(cat)) {
+          @for (p of produitsPourCat(cat); track p.id) {
+            <div class="stock-row">
+              <div class="stock-accent" [style.background]="stockColor(p.stock, p.min)"></div>
+              <div class="stock-info">
+                <div class="stock-name-row">
+                  <span class="stock-nom">{{ p.nom }}</span>
+                  <span class="stock-status-label"
+                        [style.color]="stockColor(p.stock, p.min)">
+                    {{ stockLabel(p.stock, p.min) }}
+                  </span>
+                </div>
+                <div class="stock-bar-row">
+                  <div class="stock-mini-bar">
+                    <div class="stock-mini-fill"
+                         [style.width.%]="pct(p.stock, p.min)"
+                         [style.background]="stockColor(p.stock, p.min)">
+                    </div>
+                  </div>
+                  <span class="stock-fraction" [style.color]="stockColor(p.stock, p.min)">
+                    {{ p.stock }} {{ p.unite }} · min. {{ p.min }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  <!-- ── Activité ───────────────────────────────────────────── -->
+  <div class="activite-grid">
+    <div class="activite-card activite-card--green">
+      <div class="activite-icon">📥</div>
+      <div class="activite-val">{{ nbEntrees }}</div>
+      <div class="activite-lbl">Entrées</div>
+      <div class="activite-sub">unités reçues</div>
+    </div>
+    <div class="activite-card activite-card--red">
+      <div class="activite-icon">📤</div>
+      <div class="activite-val">{{ nbSorties }}</div>
+      <div class="activite-lbl">Sorties</div>
+      <div class="activite-sub">unités distribuées</div>
+    </div>
+  </div>
+
+  <!-- ── Équipe ─────────────────────────────────────────────── -->
+  <div class="team-card">
+    <div class="team-label">👥 Inventaire réalisé par</div>
+    <div class="team-avatars">
+      @for (membre of team; track membre; let i = $index) {
+        <div class="avatar" [style.background]="avatarColor(i)" [title]="membre">
+          {{ initiales(membre) }}
+        </div>
+      }
+    </div>
+    <div class="team-names">{{ team.join(', ') }}</div>
+    <div class="team-sub">Chaque dimanche après le culte</div>
+  </div>
+
+  <!-- ── Footer ─────────────────────────────────────────────── -->
+  <div class="rapport-footer">
+    <div class="footer-brand">
+      <span class="footer-pole">Pôle Logistique</span>
+      <span class="footer-sep">·</span>
+      <span class="footer-dept">Département Protocole</span>
+    </div>
+    <div class="footer-date">Généré le {{ dateGeneree }}</div>
+  </div>
+
+</div>

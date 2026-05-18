@@ -1,0 +1,59 @@
+<div class="page">
+  <h2 class="page-title">Mon profil</h2>
+
+  <section class="card">
+    <h3 class="card-title">Changer mon mot de passe</h3>
+
+    @if (error()) {
+      <div class="alert alert--error">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="alert alert--success">{{ success() }}</div>
+    }
+
+    <form class="form" (ngSubmit)="submit()">
+      <div class="field">
+        <label for="current-pw">Mot de passe actuel</label>
+        <input
+          id="current-pw"
+          type="password"
+          [(ngModel)]="currentPassword"
+          name="currentPassword"
+          placeholder="••••••••"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+      <div class="field">
+        <label for="new-pw">Nouveau mot de passe</label>
+        <input
+          id="new-pw"
+          type="password"
+          [(ngModel)]="newPassword"
+          name="newPassword"
+          placeholder="••••••••"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+      <div class="field">
+        <label for="confirm-pw">Confirmer le nouveau mot de passe</label>
+        <input
+          id="confirm-pw"
+          type="password"
+          [(ngModel)]="confirmPassword"
+          name="confirmPassword"
+          placeholder="••••••••"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+      <button
+        type="submit"
+        class="btn-save"
+        [disabled]="submitting() || !currentPassword || !newPassword || !confirmPassword">
+        {{ submitting() ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </form>
+  </section>
+</div>

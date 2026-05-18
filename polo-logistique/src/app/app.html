@@ -1,0 +1,39 @@
+<div class="layout">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div>
+          <div class="header-title">📦 Pôle Logistique</div>
+          <div class="header-sub">Impact Centre Chrétien La Défense</div>
+        </div>
+        <div class="header-right">
+          @if (inv.alertes().length > 0) {
+            <div class="header-badge">
+              ⚠️ {{ inv.alertes().length }} alerte{{ inv.alertes().length > 1 ? 's' : '' }}
+            </div>
+          }
+        </div>
+      </div>
+      <nav class="tabs">
+        @for (tab of tabs; track tab.path) {
+          <a class="tab-btn"
+             [routerLink]="tab.path"
+             routerLinkActive="tab-btn--active">
+            {{ tab.label }}
+          </a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <!-- TOAST -->
+  <app-toast />
+
+  <!-- CONTENT -->
+  <main class="content">
+    <router-outlet />
+  </main>
+
+</div>

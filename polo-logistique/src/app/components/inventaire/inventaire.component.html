@@ -1,0 +1,144 @@
+<div class="inventaire">
+
+  <!-- ── Toolbar ───────────────────────────────────────────── -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-inp"
+             placeholder="Rechercher un produit..."
+             [value]="searchTerm()"
+             (input)="searchTerm.set($any($event.target).value)" />
+      @if (searchTerm()) {
+        <button class="search-clear" (click)="searchTerm.set('')">✕</button>
+      }
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn--primary" (click)="addMode.set(!addMode())">
+        <span>{{ addMode() ? '✕ Annuler' : '+ Nouveau produit' }}</span>
+      </button>
+      @if (confirmReset()) {
+        <div class="inline-confirm">
+          <span class="inline-confirm-label">Remettre à 0 ?</span>
+          <button class="icn-btn icn-btn--yes" (click)="confirmerReset()">Oui</button>
+          <button class="icn-btn icn-btn--no" (click)="cancelReset()">Non</button>
+        </div>
+      } @else {
+        <button class="btn btn--ghost-danger" (click)="requestReset()">Reset</button>
+      }
+    </div>
+  </div>
+
+  <!-- ── Formulaire ajout ──────────────────────────────────── -->
+  @if (addMode()) {
+    <div class="add-form">
+      <div class="add-form-header">
+        <span class="add-form-title">Nouveau produit</span>
+        <span class="add-form-sub">Tous les champs sont requis</span>
+      </div>
+      <div class="add-grid">
+        <div class="field">
+          <label class="field-label">Nom</label>
+          <input class="inp" placeholder="ex: Volvic" [(ngModel)]="newP.nom" />
+        </div>
+        <div class="field">
+          <label class="field-label">Unité</label>
+          <input class="inp" placeholder="ex: bouteilles" [(ngModel)]="newP.unite" />
+        </div>
+        <div class="field">
+          <label class="field-label">Catégorie</label>
+          <select class="inp" [(ngModel)]="newP.categorie">
+            @for (cat of categories; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label">Stock minimum</label>
+          <input class="inp" type="number" step="0.5" min="0" [(ngModel)]="newP.min" />
+        </div>
+      </div>
+      <button class="btn btn--confirm" (click)="ajouter()">✅ Ajouter le produit</button>
+    </div>
+  }
+
+  <!-- ── Empty search ───────────────────────────────────────── -->
+  @if (!hasResults && searchTerm()) {
+    <div class="empty-search">
+      <div class="empty-search-icon">🔍</div>
+      <div class="empty-search-title">Aucun résultat</div>
+      <div class="empty-search-sub">Aucun produit ne correspond à « {{ searchTerm() }} »</div>
+    </div>
+  }
+
+  <!-- ── Listes par catégorie ──────────────────────────────── -->
+  @for (cat of categories; track cat) {
+    @let items = itemsForCat(cat);
+    @if (items.length > 0) {
+      <div class="cat-section">
+
+        <!-- Category label -->
+        <div class="cat-label" (click)="toggleCat(cat)" role="button">
+          <span class="cat-chevron" [class.cat-chevron--open]="!isCatCollapsed(cat)">›</span>
+          <span class="cat-label-text">{{ cat }}</span>
+          <span class="cat-label-count">{{ catProductCount(cat) }}</span>
+          @if (catAlertCount(cat) > 0) {
+            <span class="cat-alert-badge">⚠️ {{ catAlertCount(cat) }}</span>
+          }
+          <div class="cat-label-line"></div>
+        </div>
+
+        <!-- Product cards -->
+        @if (!isCatCollapsed(cat)) {
+        <div class="produit-list produit-list--visible">
+          @for (p of items; track p.id) {
+            @let status = stockStatus(p.stock, p.min);
+            <div class="produit-card"
+                 [class.produit-card--rupture]="status === 'rupture'"
+                 [class.produit-card--faible]="status === 'faible'">
+
+              <!-- Top row: name + stepper + delete -->
+              <div class="produit-top">
+                <div class="produit-nom">{{ p.nom }}</div>
+                <div class="stepper">
+                  <button class="step-btn step-btn--minus"
+                          (click)="updateStock(p.id, -1)"
+                          [disabled]="p.stock === 0">−</button>
+                  <div class="step-val-wrap">
+                    <span class="step-val">{{ p.stock }}</span>
+                    <span class="step-unit">{{ p.unite }}</span>
+                  </div>
+                  <button class="step-btn step-btn--plus" (click)="updateStock(p.id, 1)">+</button>
+                </div>
+                @if (confirmDeleteId() === p.id) {
+                  <div class="del-confirm">
+                    <button class="icn-btn icn-btn--yes" (click)="confirmerSuppression()">✓</button>
+                    <button class="icn-btn icn-btn--no" (click)="cancelDelete()">✕</button>
+                  </div>
+                } @else {
+                  <button class="del-btn" (click)="requestDelete(p.id)" title="Supprimer">✕</button>
+                }
+              </div>
+
+              <!-- Bottom: progress bar with threshold tick -->
+              <div class="produit-bottom">
+                <div class="produit-bar-wrap">
+                  <div class="produit-bar">
+                    <div class="produit-bar-fill"
+                         [style.width.%]="barPct(p.stock, p.min)"
+                         [style.background]="stockColor(p.stock, p.min)">
+                    </div>
+                  </div>
+                  <div class="produit-bar-tick"></div>
+                </div>
+              </div>
+
+            </div>
+          }
+        </div>
+        } <!-- /if !collapsed -->
+
+      </div>
+    }
+  }
+
+</div>

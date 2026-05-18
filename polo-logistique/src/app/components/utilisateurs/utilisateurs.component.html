@@ -1,0 +1,123 @@
+<div class="page">
+  <h2 class="page-title">Gestion des utilisateurs</h2>
+
+  @if (error()) {
+    <div class="alert alert--error">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="alert alert--success">{{ success() }}</div>
+  }
+
+  <!-- User list -->
+  <section class="card">
+    <h3 class="card-title">Utilisateurs existants</h3>
+
+    @if (loading()) {
+      <p class="empty">Chargement…</p>
+    } @else if (users().length === 0) {
+      <p class="empty">Aucun utilisateur.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Nom d'utilisateur</th>
+            <th>Rôle</th>
+            <th>Créé le</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users(); track user.id) {
+            <tr>
+              <td class="col-username">{{ user.username }}</td>
+              <td class="col-role">
+                <span class="badge" [class.badge--admin]="user.isAdmin">
+                  {{ user.isAdmin ? 'Admin' : 'Utilisateur' }}
+                </span>
+              </td>
+              <td class="col-date">{{ user.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td class="col-action">
+                @if (changingPasswordFor() === user.id) {
+                  <form class="inline-pw-form" (ngSubmit)="submitPasswordChange(user)">
+                    <input
+                      type="password"
+                      [(ngModel)]="newPwValue"
+                      name="newPwValue"
+                      placeholder="Nouveau mot de passe"
+                      autocomplete="new-password"
+                      required
+                    />
+                    <button type="submit" class="btn-save" [disabled]="pwSubmitting() || !newPwValue">
+                      {{ pwSubmitting() ? '…' : 'OK' }}
+                    </button>
+                    <button type="button" class="btn-cancel" (click)="cancelPasswordChange()">Annuler</button>
+                  </form>
+                } @else {
+                  <div class="action-group">
+                    <button
+                      class="btn-pw"
+                      title="Changer le mot de passe"
+                      (click)="openPasswordChange(user.id)">
+                      Mot de passe
+                    </button>
+                    <button
+                      class="btn-delete"
+                      [disabled]="users().length <= 1"
+                      [title]="users().length <= 1 ? 'Impossible de supprimer le dernier utilisateur' : 'Supprimer'"
+                      (click)="delete(user)">
+                      Supprimer
+                    </button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  <!-- Create user form -->
+  <section class="card">
+    <h3 class="card-title">Créer un utilisateur</h3>
+    <form class="form" (ngSubmit)="register()">
+      <div class="field">
+        <label for="new-username">Nom d'utilisateur</label>
+        <input
+          id="new-username"
+          type="text"
+          [(ngModel)]="newUsername"
+          name="newUsername"
+          placeholder="ex: marie"
+          autocomplete="off"
+          required
+        />
+      </div>
+      <div class="field">
+        <label for="new-password">Mot de passe</label>
+        <input
+          id="new-password"
+          type="password"
+          [(ngModel)]="newPassword"
+          name="newPassword"
+          placeholder="••••••••"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+      <div class="field field--checkbox">
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            [(ngModel)]="newIsAdmin"
+            name="newIsAdmin"
+          />
+          Administrateur
+        </label>
+      </div>
+      <button type="submit" class="btn-create" [disabled]="submitting() || !newUsername.trim() || !newPassword">
+        {{ submitting() ? 'Création…' : 'Créer' }}
+      </button>
+    </form>
+  </section>
+</div>

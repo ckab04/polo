@@ -1,0 +1,41 @@
+:root {
+  /* Brand */
+  --navy:   #1E2761;
+  --navy2:  #2D3E8F;
+  --gold:   #C9A84C;
+
+  /* Semantic */
+  --green:  #198754;
+  --red:    #DC3545;
+  --orange: #FD7E14;
+
+  /* Neutrals */
+  --bg:     #F4F6FB;
+  --white:  #ffffff;
+  --border: #EEF2FF;
+
+  /* Border radius */
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 14px;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(0,0,0,.06);
+  --shadow-md: 0 2px 10px rgba(0,0,0,.07);
+  --shadow-lg: 0 4px 20px rgba(0,0,0,.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+}
+
+button:active { transform: scale(.95); }
+select, input { outline: none; }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }

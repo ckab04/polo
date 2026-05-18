@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pôle Logistique — Inventaire</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,sans-serif;background:#F4F6FB;min-height:100vh}
+  button:active{transform:scale(0.95)}
+  select,input{outline:none}
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-thumb{background:#C9A84C;border-radius:4px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const { useState, useEffect } = React;
+
+// ── Produits réels du Pôle Logistique ──────────────────────────
+const PRODUITS_DEFAUT = [
+  // 💧 Boissons
+  { id:1,  nom:"Volvic",              categorie:"💧 Boissons",    unite:"bouteilles", min:6,  stock:23 },
+  { id:2,  nom:"Cristalline",         categorie:"💧 Boissons",    unite:"bouteilles", min:6,  stock:9  },
+  { id:3,  nom:"Badoit",              categorie:"💧 Boissons",    unite:"bouteilles", min:1,  stock:1  },
+  { id:4,  nom:"Grand Thermos",       categorie:"💧 Boissons",    unite:"unités",     min:1,  stock:1  },
+  // 🍵 Infusions & Santé
+  { id:5,  nom:"Thé Thym",            categorie:"🍵 Infusions",   unite:"paquets",    min:1,  stock:1.5},
+  { id:6,  nom:"Miel",                categorie:"🍵 Infusions",   unite:"boîtes",     min:1,  stock:1.5},
+  { id:7,  nom:"Shots Gingembre Bio", categorie:"🍵 Infusions",   unite:"shots",      min:4,  stock:2  },
+  { id:8,  nom:"Shots Yumi",          categorie:"🍵 Infusions",   unite:"shots",      min:4,  stock:4  },
+  { id:9,  nom:"Salade de fruits",    categorie:"🍵 Infusions",   unite:"unités",     min:1,  stock:0  },
+  // 🍬 Confiseries
+  { id:10, nom:"Chewing-gum",         categorie:"🍬 Confiseries", unite:"paquets",    min:4,  stock:5  },
+  { id:11, nom:"Ricola",              categorie:"🍬 Confiseries", unite:"paquets",    min:3,  stock:7  },
+  { id:12, nom:"Tic Tac",             categorie:"🍬 Confiseries", unite:"paquets",    min:2,  stock:2  },
+  { id:13, nom:"Amandes",             categorie:"🍬 Confiseries", unite:"paquets",    min:1,  stock:1  },
+  { id:14, nom:"Pistaches",           categorie:"🍬 Confiseries", unite:"paquets",    min:2,  stock:2  },
+  // 🍴 Matériel de service
+  { id:15, nom:"Cuillères",           categorie:"🍴 Matériel",    unite:"unités",     min:4,  stock:4  },
+  { id:16, nom:"Fourchettes",         categorie:"🍴 Matériel",    unite:"unités",     min:4,  stock:4  },
+  { id:17, nom:"Couteaux",            categorie:"🍴 Matériel",    unite:"unités",     min:4,  stock:4  },
+  { id:18, nom:"Petites cuillères",   categorie:"🍴 Matériel",    unite:"unités",     min:4,  stock:4  },
+  // 📦 Fournitures
+  { id:19, nom:"Étiquettes",          categorie:"📦 Fournitures", unite:"paquets",    min:1,  stock:1  },
+];
+
+const NAVY="#1E2761", NAVY2="#2D3E8F", GOLD="#C9A84C";
+const WHITE="#FFFFFF", GREY="#F4F6FB";
+const GREEN="#198754", RED="#DC3545", ORANGE="#FD7E14";
+const TABS=["📊 Dashboard","📦 Inventaire","🔄 Mouvements","📋 Rapport"];
+
+const LS_P = "polo_produits_v2";
+const LS_M = "polo_mouvements_v2";
+
+function App() {
+  const [tab, setTab] = useState(0);
+  const [produits, setProduits] = useState(() => {
+    try { const s=localStorage.getItem(LS_P); return s?JSON.parse(s):PRODUITS_DEFAUT; }
+    catch { return PRODUITS_DEFAUT; }
+  });
+  const [mouvements, setMouvements] = useState(() => {
+    try { const s=localStorage.getItem(LS_M); return s?JSON.parse(s):[]; }
+    catch { return []; }
+  });
+  const [toast, setToast]   = useState(null);
+  const [mouv, setMouv]     = useState({produitId:"", type:"sortie", quantite:1, note:""});
+  const [newP, setNewP]     = useState({nom:"", categorie:"💧 Boissons", unite:"", min:1});
+  const [addMode, setAddMode] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const save = (p, m) => {
+    try { localStorage.setItem(LS_P, JSON.stringify(p)); } catch{}
+    try { localStorage.setItem(LS_M, JSON.stringify(m)); } catch{}
+  };
+
+  const showToast = (msg, type="ok") => {
+    setToast({msg, type});
+    setTimeout(()=>setToast(null), 3000);
+  };
+
+  const updateStock = (id, delta) => {
+    const updated = produits.map(p => p.id===id ? {...p, stock:Math.max(0, parseFloat((p.stock+delta).toFixed(1)))} : p);
+    setProduits(updated); save(updated, mouvements);
+  };
+
+  const enregistrer = () => {
+    if(!mouv.produitId || !mouv.quantite) return showToast("Remplissez tous les champs","err");
+    const qte = parseFloat(mouv.quantite);
+    if(qte<=0) return showToast("Quantité invalide","err");
+    const updP = produits.map(p => {
+      if(p.id===parseInt(mouv.produitId)){
+        const ns = mouv.type==="entree" ? p.stock+qte : Math.max(0, p.stock-qte);
+        return {...p, stock:parseFloat(ns.toFixed(1))};
+      }
+      return p;
+    });
+    const prod = produits.find(p=>p.id===parseInt(mouv.produitId));
+    const m = {
+      id:Date.now(), produitId:parseInt(mouv.produitId), produitNom:prod.nom,
+      type:mouv.type, quantite:qte, note:mouv.note,
+      date:new Date().toLocaleString("fr-FR")
+    };
+    const updM = [m,...mouvements].slice(0,300);
+    setProduits(updP); setMouvements(updM); save(updP,updM);
+    setMouv({produitId:"", type:"sortie", quantite:1, note:""});
+    showToast(`${mouv.type==="entree"?"📥 Entrée":"📤 Sortie"} enregistrée — ${prod.nom}`);
+  };
+
+  const ajouterProduit = () => {
+    if(!newP.nom||!newP.unite) return showToast("Remplissez tous les champs","err");
+    const p = {...newP, id:Date.now(), stock:0, min:parseFloat(newP.min)};
+    const updated = [...produits, p];
+    setProduits(updated); save(updated, mouvements);
+    setNewP({nom:"", categorie:"💧 Boissons", unite:"", min:1});
+    setAddMode(false);
+    showToast("✅ Produit ajouté");
+  };
+
+  const supprimerProduit = (id) => {
+    if(!window.confirm("Supprimer ce produit ?")) return;
+    const updated = produits.filter(p=>p.id!==id);
+    setProduits(updated); save(updated, mouvements);
+    showToast("Produit supprimé","err");
+  };
+
+  const resetStocks = () => {
+    if(!window.confirm("Remettre tous les stocks à 0 ?")) return;
+    const updated = produits.map(p=>({...p, stock:0}));
+    setProduits(updated); save(updated, mouvements);
+    showToast("Stocks réinitialisés");
+  };
+
+  const alertes = produits.filter(p=>p.stock<p.min);
+  const categories = [...new Set(produits.map(p=>p.categorie))];
+  const produitsFiltres = produits.filter(p=>p.nom.toLowerCase().includes(searchTerm.toLowerCase()));
+
+  const inp = {padding:"10px 12px", borderRadius:8, border:"1px solid #ddd", fontSize:13, width:"100%", background:WHITE};
+  const btn = (bg,fg=WHITE,extra={}) => ({background:bg, color:fg, border:"none", borderRadius:8, padding:"10px 16px", cursor:"pointer", fontWeight:"bold", fontSize:13, ...extra});
+
+  return (
+    <div style={{fontFamily:"Arial,sans-serif", background:GREY, minHeight:"100vh"}}>
+
+      {/* ── HEADER ─────────────────────────────── */}
+      <div style={{background:NAVY, position:"sticky", top:0, zIndex:100, boxShadow:"0 2px 12px rgba(0,0,0,0.3)"}}>
+        <div style={{maxWidth:860, margin:"0 auto", padding:"12px 16px 0"}}>
+          <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10}}>
+            <div>
+              <div style={{color:WHITE, fontWeight:"bold", fontSize:17}}>📦 Pôle Logistique</div>
+              <div style={{color:GOLD, fontSize:10, marginTop:2}}>Impact Centre Chrétien La Défense</div>
+            </div>
+            {alertes.length>0 && (
+              <div style={{background:RED, color:WHITE, borderRadius:20, padding:"5px 14px", fontSize:12, fontWeight:"bold"}}>
+                ⚠️ {alertes.length} alerte{alertes.length>1?"s":""}
+              </div>
+            )}
+          </div>
+          <div style={{display:"flex", gap:2, overflowX:"auto", paddingBottom:0}}>
+            {TABS.map((t,i)=>(
+              <button key={i} onClick={()=>setTab(i)} style={{
+                background:i===tab?GOLD:"transparent",
+                color:i===tab?NAVY:"rgba(255,255,255,0.75)",
+                border:"none", borderRadius:"6px 6px 0 0",
+                padding:"8px 13px", cursor:"pointer",
+                fontSize:11, fontWeight:i===tab?"bold":"normal",
+                whiteSpace:"nowrap", transition:"all .2s"
+              }}>{t}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── TOAST ──────────────────────────────── */}
+      {toast && (
+        <div style={{position:"fixed", top:16, right:16, zIndex:9999,
+          background:toast.type==="err"?RED:GREEN, color:WHITE,
+          padding:"10px 18px", borderRadius:10,
+          boxShadow:"0 4px 20px rgba(0,0,0,0.25)",
+          fontSize:13, fontWeight:"bold", maxWidth:300}}>
+          {toast.msg}
+        </div>
+      )}
+
+      <div style={{maxWidth:860, margin:"0 auto", padding:16}}>
+
+        {/* ══════════════════════════════════════
+            ONGLET 0 — DASHBOARD
+        ══════════════════════════════════════ */}
+        {tab===0 && (
+          <div>
+            {/* KPIs */}
+            <div style={{display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12, marginBottom:18}}>
+              {[
+                {icon:"📦", val:produits.length,                                  label:"Produits",  color:NAVY2},
+                {icon:"✅", val:produits.filter(p=>p.stock>=p.min).length,        label:"OK",        color:GREEN},
+                {icon:"⚠️", val:alertes.length,                                   label:"Alertes",   color:alertes.length>0?RED:GREEN},
+              ].map((k,i)=>(
+                <div key={i} style={{background:WHITE, borderRadius:12, padding:"14px 10px",
+                  textAlign:"center", boxShadow:"0 2px 8px rgba(0,0,0,0.07)",
+                  borderTop:`4px solid ${k.color}`}}>
+                  <div style={{fontSize:24}}>{k.icon}</div>
+                  <div style={{fontSize:26, fontWeight:"bold", color:k.color}}>{k.val}</div>
+                  <div style={{fontSize:10, color:"#888", marginTop:2}}>{k.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Alertes */}
+            {alertes.length>0 && (
+              <div style={{background:"#FFF3CD", border:"1px solid #FFC107", borderRadius:10, padding:14, marginBottom:16}}>
+                <div style={{fontWeight:"bold", color:"#856404", marginBottom:8, fontSize:14}}>⚠️ Produits à réapprovisionner</div>
+                {alertes.map(p=>(
+                  <div key={p.id} style={{display:"flex", justifyContent:"space-between", alignItems:"center",
+                    padding:"7px 0", borderBottom:"1px solid #FFE69C"}}>
+                    <span style={{fontSize:13}}>{p.categorie} <strong>{p.nom}</strong></span>
+                    <span style={{background:p.stock===0?RED:ORANGE, color:WHITE, borderRadius:12,
+                      padding:"2px 10px", fontSize:12, fontWeight:"bold"}}>
+                      {p.stock} / {p.min} min.
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Stocks par catégorie */}
+            {categories.map(cat=>(
+              <div key={cat} style={{background:WHITE, borderRadius:10, marginBottom:12,
+                overflow:"hidden", boxShadow:"0 2px 8px rgba(0,0,0,0.06)"}}>
+                <div style={{background:NAVY, color:WHITE, padding:"9px 14px", fontWeight:"bold", fontSize:13}}>{cat}</div>
+                {produits.filter(p=>p.categorie===cat).map(p=>{
+                  const pct = p.min>0 ? Math.min(100,(p.stock/p.min)*100) : 100;
+                  const col = p.stock===0?RED : p.stock<p.min?ORANGE : GREEN;
+                  return (
+                    <div key={p.id} style={{padding:"10px 14px", borderBottom:"1px solid #EEF2FF",
+                      display:"flex", alignItems:"center", gap:12}}>
+                      <div style={{flex:1}}>
+                        <div style={{fontSize:13, fontWeight:"bold"}}>{p.nom}</div>
+                        <div style={{height:6, background:"#EEF2FF", borderRadius:3, marginTop:5, overflow:"hidden"}}>
+                          <div style={{width:`${pct}%`, height:"100%", background:col, borderRadius:3, transition:"width .5s"}}/>
+                        </div>
+                      </div>
+                      <div style={{textAlign:"right", minWidth:70}}>
+                        <div style={{fontWeight:"bold", color:col, fontSize:18}}>{p.stock}</div>
+                        <div style={{fontSize:10, color:"#888"}}>min {p.min} {p.unite}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+
+            {/* Derniers mouvements */}
+            {mouvements.length>0 && (
+              <div style={{background:WHITE, borderRadius:10, overflow:"hidden", boxShadow:"0 2px 8px rgba(0,0,0,0.06)"}}>
+                <div style={{background:NAVY2, color:WHITE, padding:"9px 14px", fontWeight:"bold", fontSize:13}}>🕐 Derniers mouvements</div>
+                {mouvements.slice(0,5).map(m=>(
+                  <div key={m.id} style={{padding:"9px 14px", borderBottom:"1px solid #EEF2FF",
+                    display:"flex", justifyContent:"space-between", alignItems:"center"}}>
+                    <div>
+                      <div style={{fontSize:13, fontWeight:"bold"}}>{m.produitNom}</div>
+                      <div style={{fontSize:11, color:"#888"}}>{m.date}{m.note&&` — ${m.note}`}</div>
+                    </div>
+                    <span style={{background:m.type==="entree"?GREEN:RED, color:WHITE,
+                      borderRadius:20, padding:"3px 12px", fontSize:13, fontWeight:"bold"}}>
+                      {m.type==="entree"?"+":"−"}{m.quantite}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════
+            ONGLET 1 — INVENTAIRE
+        ══════════════════════════════════════ */}
+        {tab===1 && (
+          <div>
+            <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14, gap:10}}>
+              <input style={{...inp, flex:1}} placeholder="🔍 Rechercher un produit..."
+                value={searchTerm} onChange={e=>setSearchTerm(e.target.value)}/>
+              <button style={btn(GOLD,NAVY)} onClick={()=>setAddMode(!addMode)}>+ Ajouter</button>
+              <button style={btn(RED)} onClick={resetStocks}>Reset</button>
+            </div>
+
+            {addMode && (
+              <div style={{background:WHITE, borderRadius:10, padding:16, marginBottom:14, border:`2px solid ${GOLD}`}}>
+                <div style={{fontWeight:"bold", color:NAVY, marginBottom:10}}>➕ Nouveau produit</div>
+                <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:10}}>
+                  <input style={inp} placeholder="Nom du produit" value={newP.nom}
+                    onChange={e=>setNewP({...newP,nom:e.target.value})}/>
+                  <input style={inp} placeholder="Unité (bouteilles...)" value={newP.unite}
+                    onChange={e=>setNewP({...newP,unite:e.target.value})}/>
+                  <select style={inp} value={newP.categorie}
+                    onChange={e=>setNewP({...newP,categorie:e.target.value})}>
+                    <option>💧 Boissons</option>
+                    <option>🍵 Infusions</option>
+                    <option>🍬 Confiseries</option>
+                    <option>🍴 Matériel</option>
+                    <option>📦 Fournitures</option>
+                  </select>
+                  <input style={inp} type="number" step="0.5" placeholder="Stock minimum"
+                    value={newP.min} onChange={e=>setNewP({...newP,min:e.target.value})}/>
+                </div>
+                <div style={{display:"flex", gap:8, marginTop:12}}>
+                  <button style={btn(GREEN)} onClick={ajouterProduit}>✅ Ajouter</button>
+                  <button style={btn("#6c757d")} onClick={()=>setAddMode(false)}>Annuler</button>
+                </div>
+              </div>
+            )}
+
+            {categories.map(cat=>{
+              const items = produitsFiltres.filter(p=>p.categorie===cat);
+              if(items.length===0) return null;
+              return (
+                <div key={cat} style={{background:WHITE, borderRadius:10, marginBottom:14,
+                  overflow:"hidden", boxShadow:"0 2px 8px rgba(0,0,0,0.06)"}}>
+                  <div style={{background:NAVY, color:WHITE, padding:"9px 14px", fontWeight:"bold", fontSize:13}}>{cat}</div>
+                  {items.map(p=>{
+                    const alerte = p.stock<p.min;
+                    const col = p.stock===0?RED : alerte?ORANGE : GREEN;
+                    return (
+                      <div key={p.id} style={{padding:"11px 14px", borderBottom:"1px solid #EEF2FF",
+                        display:"flex", alignItems:"center", gap:10,
+                        background:p.stock===0?"#FFF5F5":WHITE}}>
+                        <div style={{flex:1}}>
+                          <div style={{fontSize:13, fontWeight:"bold"}}>{p.nom}</div>
+                          <div style={{fontSize:10, color:"#888"}}>Min requis : {p.min} {p.unite}</div>
+                        </div>
+                        <div style={{display:"flex", alignItems:"center", gap:8}}>
+                          <button onClick={()=>updateStock(p.id,-1)}
+                            style={{width:34,height:34,background:RED,color:WHITE,border:"none",
+                              borderRadius:8,cursor:"pointer",fontSize:20,fontWeight:"bold",lineHeight:1}}>−</button>
+                          <div style={{textAlign:"center", minWidth:48}}>
+                            <div style={{fontWeight:"bold", color:col, fontSize:20}}>{p.stock}</div>
+                            <div style={{fontSize:9, color:"#aaa"}}>{p.unite}</div>
+                          </div>
+                          <button onClick={()=>updateStock(p.id,1)}
+                            style={{width:34,height:34,background:GREEN,color:WHITE,border:"none",
+                              borderRadius:8,cursor:"pointer",fontSize:20,fontWeight:"bold",lineHeight:1}}>+</button>
+                        </div>
+                        <div style={{display:"flex", alignItems:"center", gap:4}}>
+                          <span style={{fontSize:20}}>{p.stock===0?"🔴":alerte?"🟡":"🟢"}</span>
+                          <button onClick={()=>supprimerProduit(p.id)}
+                            style={{background:"transparent",border:"none",color:"#ddd",
+                              cursor:"pointer",fontSize:16,padding:"0 4px"}}>✕</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════
+            ONGLET 2 — MOUVEMENTS
+        ══════════════════════════════════════ */}
+        {tab===2 && (
+          <div>
+            <div style={{background:WHITE, borderRadius:10, padding:16, marginBottom:16,
+              boxShadow:"0 2px 8px rgba(0,0,0,0.06)", border:`2px solid ${NAVY}`}}>
+              <div style={{fontWeight:"bold", color:NAVY, marginBottom:12, fontSize:14}}>🔄 Enregistrer un mouvement</div>
+              <div style={{display:"flex", flexDirection:"column", gap:10}}>
+                <select style={inp} value={mouv.produitId}
+                  onChange={e=>setMouv({...mouv,produitId:e.target.value})}>
+                  <option value="">— Sélectionner un produit —</option>
+                  {produits.map(p=>(
+                    <option key={p.id} value={p.id}>{p.nom} (stock actuel : {p.stock} {p.unite})</option>
+                  ))}
+                </select>
+                <select style={{...inp, border:`2px solid ${mouv.type==="entree"?GREEN:RED}`,
+                  color:mouv.type==="entree"?GREEN:RED, fontWeight:"bold"}}
+                  value={mouv.type} onChange={e=>setMouv({...mouv,type:e.target.value})}>
+                  <option value="entree">📥 Entrée (achat / réapprovisionnement)</option>
+                  <option value="sortie">📤 Sortie (consommation / utilisation)</option>
+                </select>
+                <input style={inp} type="number" min="0.5" step="0.5"
+                  value={mouv.quantite} onChange={e=>setMouv({...mouv,quantite:e.target.value})}
+                  placeholder="Quantité"/>
+                <input style={inp} value={mouv.note}
+                  onChange={e=>setMouv({...mouv,note:e.target.value})}
+                  placeholder="Note (ex : acheté chez Carrefour, utilisé pour le service...)"/>
+              </div>
+              <button style={{...btn(NAVY), width:"100%", marginTop:14, padding:14, fontSize:14}}
+                onClick={enregistrer}>
+                ✅ Enregistrer le mouvement
+              </button>
+            </div>
+
+            <div style={{background:WHITE, borderRadius:10, overflow:"hidden", boxShadow:"0 2px 8px rgba(0,0,0,0.06)"}}>
+              <div style={{background:NAVY2, color:WHITE, padding:"9px 14px",
+                fontWeight:"bold", fontSize:13, display:"flex", justifyContent:"space-between", alignItems:"center"}}>
+                <span>📋 Historique ({mouvements.length} mouvements)</span>
+                {mouvements.length>0 && (
+                  <button onClick={()=>{if(window.confirm("Effacer tout l'historique ?")){setMouvements([]);save(produits,[]);}}}
+                    style={{background:"rgba(255,255,255,0.2)",color:WHITE,border:"none",
+                      borderRadius:6,padding:"3px 10px",cursor:"pointer",fontSize:11}}>
+                    Effacer
+                  </button>
+                )}
+              </div>
+              {mouvements.length===0 ? (
+                <div style={{padding:28, textAlign:"center", color:"#aaa", fontSize:13}}>Aucun mouvement enregistré</div>
+              ) : mouvements.map(m=>(
+                <div key={m.id} style={{padding:"10px 14px", borderBottom:"1px solid #EEF2FF",
+                  display:"flex", justifyContent:"space-between", alignItems:"center"}}>
+                  <div>
+                    <div style={{fontSize:13, fontWeight:"bold"}}>{m.produitNom}</div>
+                    <div style={{fontSize:11, color:"#888"}}>{m.date}{m.note&&` — ${m.note}`}</div>
+                  </div>
+                  <span style={{background:m.type==="entree"?GREEN:RED, color:WHITE,
+                    borderRadius:20, padding:"4px 14px", fontSize:13, fontWeight:"bold"}}>
+                    {m.type==="entree"?"+":"−"}{m.quantite}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════
+            ONGLET 3 — RAPPORT
+        ══════════════════════════════════════ */}
+        {tab===3 && (
+          <div>
+            <div style={{background:NAVY, color:WHITE, borderRadius:10, padding:16,
+              marginBottom:16, textAlign:"center"}}>
+              <div style={{fontSize:15, fontWeight:"bold", color:GOLD}}>📋 RAPPORT DOMINICAL</div>
+              <div style={{fontSize:11, color:"rgba(255,255,255,0.65)", marginTop:6}}>
+                Pôle Logistique — {new Date().toLocaleDateString("fr-FR",{weekday:"long",year:"numeric",month:"long",day:"numeric"})}
+              </div>
+            </div>
+
+            {/* Inventaire complet */}
+            <div style={{background:WHITE, borderRadius:10, overflow:"hidden", marginBottom:14,
+              boxShadow:"0 2px 8px rgba(0,0,0,0.06)"}}>
+              <div style={{background:GOLD, color:NAVY, padding:"9px 14px", fontWeight:"bold", fontSize:13}}>
+                📊 État complet des stocks
+              </div>
+              {categories.map(cat=>(
+                <div key={cat}>
+                  <div style={{background:"#EEF2FF", color:NAVY2, padding:"5px 14px",
+                    fontSize:11, fontWeight:"bold"}}>{cat}</div>
+                  {produits.filter(p=>p.categorie===cat).map(p=>{
+                    const col=p.stock===0?RED:p.stock<p.min?ORANGE:GREEN;
+                    const status=p.stock===0?"🔴 RUPTURE":p.stock<p.min?"🟡 FAIBLE":"🟢 OK";
+                    return (
+                      <div key={p.id} style={{padding:"8px 14px", borderBottom:"1px solid #EEF2FF",
+                        display:"flex", justifyContent:"space-between", alignItems:"center"}}>
+                        <span style={{fontSize:12}}>{p.nom}</span>
+                        <div style={{display:"flex", gap:12, alignItems:"center"}}>
+                          <span style={{fontSize:12, color:"#666"}}>{p.stock} {p.unite}</span>
+                          <span style={{color:col, fontSize:11, fontWeight:"bold", minWidth:85, textAlign:"right"}}>{status}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+
+            {/* Liste achats */}
+            <div style={{background:WHITE, borderRadius:10, overflow:"hidden", marginBottom:14,
+              boxShadow:"0 2px 8px rgba(0,0,0,0.06)"}}>
+              <div style={{background:alertes.length>0?RED:GREEN, color:WHITE,
+                padding:"9px 14px", fontWeight:"bold", fontSize:13}}>
+                🛒 À acheter cette semaine ({alertes.length} produit{alertes.length>1?"s":""})
+              </div>
+              {alertes.length===0 ? (
+                <div style={{padding:20, textAlign:"center", color:GREEN, fontWeight:"bold", fontSize:13}}>
+                  ✅ Tous les stocks sont suffisants !
+                </div>
+              ) : alertes.map(p=>(
+                <div key={p.id} style={{padding:"10px 14px", borderBottom:"1px solid #EEF2FF",
+                  display:"flex", justifyContent:"space-between", alignItems:"center"}}>
+                  <div>
+                    <div style={{fontSize:13, fontWeight:"bold"}}>{p.nom}</div>
+                    <div style={{fontSize:11, color:"#888"}}>{p.categorie}</div>
+                  </div>
+                  <span style={{fontSize:12, color:RED, fontWeight:"bold"}}>
+                    {p.stock} → min {p.min} {p.unite}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Activité */}
+            <div style={{background:WHITE, borderRadius:10, overflow:"hidden", marginBottom:14,
+              boxShadow:"0 2px 8px rgba(0,0,0,0.06)"}}>
+              <div style={{background:NAVY2, color:WHITE, padding:"9px 14px", fontWeight:"bold", fontSize:13}}>
+                🔄 Activité enregistrée
+              </div>
+              <div style={{display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, padding:14}}>
+                {[
+                  {icon:"📥",label:"Entrées",  val:mouvements.filter(m=>m.type==="entree").length, color:GREEN},
+                  {icon:"📤",label:"Sorties",  val:mouvements.filter(m=>m.type==="sortie").length, color:RED},
+                ].map((s,i)=>(
+                  <div key={i} style={{background:GREY, borderRadius:8, padding:14, textAlign:"center"}}>
+                    <div style={{fontSize:24}}>{s.icon}</div>
+                    <div style={{fontSize:24, fontWeight:"bold", color:s.color}}>{s.val}</div>
+                    <div style={{fontSize:11, color:"#666"}}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Inventaire effectué par */}
+            <div style={{background:"#EEF2FF", borderRadius:10, padding:14, marginBottom:14,
+              border:`1px solid ${NAVY2}`}}>
+              <div style={{fontWeight:"bold", color:NAVY, marginBottom:6, fontSize:13}}>
+                👥 Inventaire réalisé par
+              </div>
+              <div style={{fontSize:13, color:NAVY2}}>Rockya, Priscillia et Dan</div>
+              <div style={{fontSize:11, color:"#888", marginTop:4}}>Chaque dimanche après le culte</div>
+            </div>
+
+            {/* Footer rapport */}
+            <div style={{background:NAVY, borderRadius:10, padding:14, textAlign:"center"}}>
+              <div style={{color:GOLD, fontWeight:"bold", fontSize:12}}>Pôle Logistique — Département Protocole</div>
+              <div style={{color:"rgba(255,255,255,0.5)", fontSize:10, marginTop:4}}>
+                Généré le {new Date().toLocaleString("fr-FR")}
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
