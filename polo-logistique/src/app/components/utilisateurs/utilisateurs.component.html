@@ -47,21 +47,21 @@
                       autocomplete="new-password"
                       required
                     />
-                    <button type="submit" class="btn-save" [disabled]="pwSubmitting() || !newPwValue">
+                    <button type="submit" class="btn btn--primary" [disabled]="pwSubmitting() || !newPwValue">
                       {{ pwSubmitting() ? '…' : 'OK' }}
                     </button>
-                    <button type="button" class="btn-cancel" (click)="cancelPasswordChange()">Annuler</button>
+                    <button type="button" class="btn btn--ghost" (click)="cancelPasswordChange()">Annuler</button>
                   </form>
                 } @else {
                   <div class="action-group">
                     <button
-                      class="btn-pw"
+                      class="btn btn--ghost"
                       title="Changer le mot de passe"
                       (click)="openPasswordChange(user.id)">
                       Mot de passe
                     </button>
                     <button
-                      class="btn-delete"
+                      class="btn btn--danger"
                       [disabled]="users().length <= 1"
                       [title]="users().length <= 1 ? 'Impossible de supprimer le dernier utilisateur' : 'Supprimer'"
                       (click)="delete(user)">
@@ -115,7 +115,7 @@
           Administrateur
         </label>
       </div>
-      <button type="submit" class="btn-create" [disabled]="submitting() || !newUsername.trim() || !newPassword">
+      <button type="submit" class="btn btn--primary" [disabled]="submitting() || !newUsername.trim() || !newPassword">
         {{ submitting() ? 'Création…' : 'Créer' }}
       </button>
     </form>

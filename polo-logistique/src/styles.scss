@@ -1,41 +1,174 @@
 :root {
-  /* Brand */
-  --navy:   #1E2761;
-  --navy2:  #2D3E8F;
-  --gold:   #C9A84C;
+  --primary: #4F46E5;
+  --primary-dark: #4338CA;
+  --primary-soft: #EEF2FF;
+  --navy: #1E1B4B;
+  --navy2: #4338CA;
+  --gold: #B45309;
 
-  /* Semantic */
-  --green:  #198754;
-  --red:    #DC3545;
-  --orange: #FD7E14;
+  --green:  #16A34A;
+  --green-soft: #EFFBF2;
+  --red:    #DC2626;
+  --red-soft: #FDEEEE;
+  --orange: #D97706;
+  --orange-soft: #FDF6E9;
 
-  /* Neutrals */
-  --bg:     #F4F6FB;
-  --white:  #ffffff;
-  --border: #EEF2FF;
+  --bg:      #F4F5F9;
+  --surface: #FFFFFF;
+  --surface-2: #F7F7FB;
+  --border:  #E6E7EF;
+  --text:    #14142B;
+  --muted:   #6B7089;
 
-  /* Border radius */
-  --r-sm: 8px;
-  --r-md: 10px;
-  --r-lg: 12px;
-  --r-xl: 14px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 22px;
 
-  /* Shadows */
-  --shadow-sm: 0 2px 8px rgba(0,0,0,.06);
-  --shadow-md: 0 2px 10px rgba(0,0,0,.07);
-  --shadow-lg: 0 4px 20px rgba(0,0,0,.12);
+  --shadow-sm: 0 1px 2px rgba(20,20,43,.04), 0 8px 20px rgba(20,20,43,.05);
+  --shadow-md: 0 4px 10px rgba(20,20,43,.05), 0 16px 36px rgba(20,20,43,.08);
+  --shadow-lg: 0 8px 16px rgba(20,20,43,.06), 0 24px 56px rgba(20,20,43,.14);
+
+  /* Sidebar / app-shell */
+  --sidebar-w: 264px;
+  --sidebar-bg: #1E1B4B;
+  --sidebar-bg-elevated: #26224F;
+  --sidebar-text: #C9C7E8;
+  --sidebar-text-muted: #8785AD;
+  --sidebar-active-bg: rgba(255,255,255,.08);
+  --sidebar-border: rgba(255,255,255,.08);
+  --topbar-h: 64px;
+  --bottomnav-h: 64px;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 body {
-  font-family: Arial, sans-serif;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
   background: var(--bg);
+  color: var(--text);
   min-height: 100vh;
 }
 
-button:active { transform: scale(.95); }
-select, input { outline: none; }
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
 
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-xl);
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--navy);
+  transition: all .18s ease;
+  text-decoration: none;
+}
+
+button:disabled,
+.btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--navy);
+  color: var(--surface);
+  border-color: transparent;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+.btn--ghost {
+  background: var(--surface);
+  color: var(--navy);
+  border-color: var(--border);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn--danger {
+  background: var(--red);
+  color: var(--surface);
+}
+
+.btn--danger:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.btn--success {
+  background: var(--green);
+  color: var(--surface);
+}
+
+.btn--success:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.btn--outline {
+  background: transparent;
+  color: var(--navy);
+  border-color: var(--border);
+}
+
+.btn--text {
+  background: transparent;
+  color: var(--navy2);
+  border-color: transparent;
+  padding: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button:active {
+  transform: scale(.98);
+}
+
+select,
+input,
+textarea {
+  outline: none;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(79,70,229,.35);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

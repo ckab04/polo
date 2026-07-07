@@ -71,9 +71,9 @@
     </div>
 
     <!-- Submit -->
-    <button class="submit-btn"
-            [class.submit-btn--entree]="form.type === 'entree'"
-            [class.submit-btn--sortie]="form.type === 'sortie'"
+    <button class="btn"
+            [class.btn--success]="form.type === 'entree'"
+            [class.btn--danger]="form.type === 'sortie'"
             (click)="enregistrer()">
       {{ form.type === 'entree' ? '📥 Enregistrer l\'entrée' : '📤 Enregistrer la sortie' }}
     </button>
@@ -98,7 +98,7 @@
             <button class="icn-btn icn-btn--no" (click)="cancelClear()">Non</button>
           </div>
         } @else {
-          <button class="clear-btn" (click)="requestClear()">Effacer</button>
+          <button class="btn btn--ghost" (click)="requestClear()">Effacer</button>
         }
       }
     </div>
