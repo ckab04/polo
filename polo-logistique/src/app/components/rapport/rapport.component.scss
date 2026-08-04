@@ -72,6 +72,8 @@
 .score-svg {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   transform: rotate(-90deg);
 }
 
@@ -279,26 +281,32 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 18px 20px;
+  padding: 20px 20px;
   border-bottom: 1px solid var(--border);
+  transition: background .15s;
 }
 
 .stock-row:last-child { border-bottom: none; }
+.stock-row:hover { background: var(--surface-2); }
 
 .stock-accent {
-  width: 5px;
+  align-self: stretch;
+  width: 3px;
   border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .stock-info {
   flex: 1;
+  min-width: 0;
 }
 
 .stock-name-row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin-bottom: 8px;
+  margin-bottom: 9px;
 }
 
 .stock-nom {
@@ -308,9 +316,22 @@
 }
 
 .stock-status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  color: var(--muted);
+  flex: none;
+  background: color-mix(in srgb, var(--stock-color, var(--muted)) 10%, transparent);
+}
+
+.stock-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
 }
 
 .stock-bar-row {
@@ -335,6 +356,7 @@
 }
 
 .stock-fraction {
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
@@ -348,28 +370,46 @@
 }
 
 .activite-card {
-  border-radius: 24px;
-  padding: 24px;
-  color: var(--surface);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  border-radius: 20px;
+  padding: 22px;
 }
-
-.activite-card--green { background: linear-gradient(135deg, var(--green), #20a569); }
-.activite-card--red { background: linear-gradient(135deg, var(--red), #e8505f); }
 
 .activite-icon {
-  font-size: 28px;
-  margin-bottom: 14px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  font-size: 20px;
+  margin-bottom: 16px;
 }
+
+.activite-card--green .activite-icon { background: rgba(22,163,74,.1); }
+.activite-card--red .activite-icon { background: rgba(220,38,38,.1); }
 
 .activite-val {
-  font-size: 32px;
-  font-weight: 900;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.activite-lbl,
+.activite-card--green .activite-val { color: var(--green); }
+.activite-card--red .activite-val { color: var(--red); }
+
+.activite-lbl {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-top: 12px;
+}
+
 .activite-sub {
   font-size: 12px;
-  color: rgba(255,255,255,.85);
+  color: var(--muted);
+  margin-top: 2px;
 }
 
 .team-card {

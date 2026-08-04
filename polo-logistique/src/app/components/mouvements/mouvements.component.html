@@ -52,9 +52,9 @@
     <div class="field">
       <label class="field-label">Quantité</label>
       <div class="qty-row">
-        <button class="qty-btn" (click)="adjustQty(-1)" [disabled]="form.quantite <= 1">−</button>
+        <button class="qty-btn qty-btn--minus" (click)="adjustQty(-1)" [disabled]="form.quantite <= 1">−</button>
         <input class="qty-inp" type="number" min="0.5" step="0.5" [(ngModel)]="form.quantite" />
-        <button class="qty-btn" (click)="adjustQty(1)">+</button>
+        <button class="qty-btn qty-btn--plus" (click)="adjustQty(1)">+</button>
       </div>
       <div class="quick-chips">
         @for (v of [1, 2, 5, 10]; track v) {
