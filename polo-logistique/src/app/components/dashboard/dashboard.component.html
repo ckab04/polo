@@ -4,13 +4,13 @@
   <div class="kpi-grid">
     @for (k of kpis; track k.label) {
       <div class="kpi-card"
-           [style.border-top-color]="k.color"
+           [style.--kpi-color]="k.color"
            [class.kpi-card--clickable]="k.route !== null"
            (click)="k.route !== null && navigate(k.route)">
         <div class="kpi-icon">{{ k.icon }}</div>
-        <div class="kpi-val" [style.color]="k.color">{{ k.val }}</div>
         <div class="kpi-label">{{ k.label }}</div>
-        @if (k.route !== null) { <div class="kpi-hint">Voir →</div> }
+        <div class="kpi-val" [style.color]="k.color">{{ k.val }}</div>
+        @if (k.route !== null) { <div class="kpi-hint">Voir tout →</div> }
       </div>
     }
   </div>

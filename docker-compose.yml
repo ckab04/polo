@@ -1,0 +1,19 @@
+services:
+  app:
+    image: ghcr.io/ckab04/polo:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      - DB_PATH=/data/polo.sqlite
+      - JWT_SECRET=${JWT_SECRET}
+      - ADMIN_USERNAME=${ADMIN_USERNAME}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+    volumes:
+      - polo_data:/data
+
+volumes:
+  polo_data:

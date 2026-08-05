@@ -1,8 +1,12 @@
 <div class="login-wrap">
   <form class="login-card" (ngSubmit)="submit()" #f="ngForm">
-    <div class="login-logo">📦</div>
-    <h1 class="login-title">Pôle Logistique</h1>
-    <p class="login-sub">Impact Centre Chrétien La Défense</p>
+    <div class="login-header">
+      <div class="login-logo">📦</div>
+      <div>
+        <h1 class="login-title">Pôle Logistique</h1>
+        <p class="login-sub">Accès administrateur</p>
+      </div>
+    </div>
 
     @if (error()) {
       <div class="login-error">{{ error() }}</div>

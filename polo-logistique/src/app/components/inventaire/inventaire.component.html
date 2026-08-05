@@ -82,54 +82,69 @@
           <span class="cat-label-text">{{ cat }}</span>
           <span class="cat-label-count">{{ catProductCount(cat) }}</span>
           @if (catAlertCount(cat) > 0) {
-            <span class="cat-alert-badge">⚠️ {{ catAlertCount(cat) }}</span>
+            <span class="cat-alert-badge">
+              <span class="status-dot"></span>
+              {{ catAlertCount(cat) }} à surveiller
+            </span>
           }
-          <div class="cat-label-line"></div>
         </div>
 
-        <!-- Product cards -->
+        <!-- Product rows -->
         @if (!isCatCollapsed(cat)) {
         <div class="produit-list produit-list--visible">
           @for (p of items; track p.id) {
             @let status = stockStatus(p.stock, p.min);
-            <div class="produit-card"
-                 [class.produit-card--rupture]="status === 'rupture'"
-                 [class.produit-card--faible]="status === 'faible'">
+            <div class="produit-row"
+                 [class.produit-row--rupture]="status === 'rupture'"
+                 [class.produit-row--faible]="status === 'faible'">
 
-              <!-- Top row: name + stepper + delete -->
-              <div class="produit-top">
-                <div class="produit-nom">{{ p.nom }}</div>
-                <div class="stepper">
-                  <button class="step-btn step-btn--minus"
-                          (click)="updateStock(p.id, -1)"
-                          [disabled]="p.stock === 0">−</button>
-                  <div class="step-val-wrap">
-                    <span class="step-val">{{ p.stock }}</span>
-                    <span class="step-unit">{{ p.unite }}</span>
-                  </div>
-                  <button class="step-btn step-btn--plus" (click)="updateStock(p.id, 1)">+</button>
+              <div class="produit-row-top">
+                <div class="produit-main">
+                  <div class="produit-nom">{{ p.nom }}</div>
+                  <div class="produit-meta">{{ p.unite }} · seuil min. {{ p.min }}</div>
                 </div>
-                @if (confirmDeleteId() === p.id) {
-                  <div class="del-confirm">
-                    <button class="icn-btn icn-btn--yes" (click)="confirmerSuppression()">✓</button>
-                    <button class="icn-btn icn-btn--no" (click)="cancelDelete()">✕</button>
+
+                <div class="produit-row-right">
+                  <span class="status-pill"
+                        [class.status-pill--ok]="status === 'ok'"
+                        [class.status-pill--faible]="status === 'faible'"
+                        [class.status-pill--rupture]="status === 'rupture'">
+                    <span class="status-dot"></span>
+                    {{ status === 'ok' ? 'OK' : (status === 'faible' ? 'Faible' : 'Rupture') }}
+                  </span>
+
+                  <div class="stepper">
+                    <button class="step-btn step-btn--minus"
+                            (click)="updateStock(p.id, -1)"
+                            [disabled]="p.stock === 0" title="Retirer"></button>
+                    <div class="step-val-wrap">
+                      <span class="step-val">{{ p.stock }}</span>
+                    </div>
+                    <button class="step-btn step-btn--plus" (click)="updateStock(p.id, 1)" title="Ajouter"></button>
                   </div>
-                } @else {
-                  <button class="del-btn" (click)="requestDelete(p.id)" title="Supprimer">✕</button>
-                }
+
+                  <div class="row-actions" [class.row-actions--visible]="confirmDeleteId() === p.id">
+                    @if (confirmDeleteId() === p.id) {
+                      <div class="del-confirm">
+                        <button class="icn-btn icn-btn--yes" (click)="confirmerSuppression()">✓</button>
+                        <button class="icn-btn icn-btn--no" (click)="cancelDelete()">✕</button>
+                      </div>
+                    } @else {
+                      <button class="del-btn" (click)="requestDelete(p.id)" title="Supprimer">✕</button>
+                    }
+                  </div>
+                </div>
               </div>
 
-              <!-- Bottom: progress bar with threshold tick -->
-              <div class="produit-bottom">
-                <div class="produit-bar-wrap">
-                  <div class="produit-bar">
-                    <div class="produit-bar-fill"
-                         [style.width.%]="barPct(p.stock, p.min)"
-                         [style.background]="stockColor(p.stock, p.min)">
-                    </div>
+              <!-- Progress bar with threshold tick -->
+              <div class="produit-bar-wrap">
+                <div class="produit-bar">
+                  <div class="produit-bar-fill"
+                       [style.width.%]="barPct(p.stock, p.min)"
+                       [style.background]="stockColor(p.stock, p.min)">
                   </div>
-                  <div class="produit-bar-tick"></div>
                 </div>
+                <div class="produit-bar-tick"></div>
               </div>
 
             </div>

@@ -43,6 +43,6 @@ Thumbs.db
 
 
 backend.md
-docker-compose.yml
-Dockerfile
-.dockerignore
+
+# Local env / secrets for docker-compose
+.env

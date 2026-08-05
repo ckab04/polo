@@ -1,39 +1,121 @@
-<div class="layout">
+@if (isLoginPage()) {
 
-  <!-- HEADER -->
-  <header class="header">
-    <div class="header-inner">
-      <div class="header-top">
-        <div>
-          <div class="header-title">📦 Pôle Logistique</div>
-          <div class="header-sub">Impact Centre Chrétien La Défense</div>
-        </div>
-        <div class="header-right">
-          @if (inv.alertes().length > 0) {
-            <div class="header-badge">
-              ⚠️ {{ inv.alertes().length }} alerte{{ inv.alertes().length > 1 ? 's' : '' }}
-            </div>
-          }
+  <router-outlet />
+
+} @else {
+
+  <div class="shell">
+
+    <!-- SIDEBAR (desktop) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">📦</div>
+        <div class="brand-text">
+          <div class="brand-title">Pôle Logistique</div>
+          <div class="brand-sub">ICC La Défense</div>
         </div>
       </div>
-      <nav class="tabs">
+
+      <nav class="sidebar-nav">
         @for (tab of tabs; track tab.path) {
-          <a class="tab-btn"
+          <a class="nav-link"
              [routerLink]="tab.path"
-             routerLinkActive="tab-btn--active">
-            {{ tab.label }}
+             routerLinkActive="nav-link--active"
+             [routerLinkActiveOptions]="{ exact: true }">
+            <span class="nav-icon">{{ tab.icon }}</span>
+            <span class="nav-label">{{ tab.label }}</span>
+            @if (tab.path === 'inventaire' && inv.alertes().length > 0) {
+              <span class="nav-badge">{{ inv.alertes().length }}</span>
+            }
           </a>
         }
       </nav>
+
+      <div class="sidebar-footer">
+        <a class="nav-link nav-link--sub"
+           routerLink="profil"
+           routerLinkActive="nav-link--active">
+          <span class="nav-icon">👤</span>
+          <span class="nav-label">Profil</span>
+        </a>
+        @if (auth.isAdmin()) {
+          <a class="nav-link nav-link--sub"
+             routerLink="utilisateurs"
+             routerLinkActive="nav-link--active">
+            <span class="nav-icon">👥</span>
+            <span class="nav-label">Utilisateurs</span>
+          </a>
+        }
+        <button class="nav-link nav-link--sub nav-link--logout" (click)="logout()">
+          <span class="nav-icon">⏻</span>
+          <span class="nav-label">Déconnexion</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <span class="topbar-mark">📦</span>
+          <span class="topbar-title">{{ pageTitle() }}</span>
+        </div>
+        @if (inv.alertes().length > 0) {
+          <button class="topbar-alert" (click)="navigateToAlerts()">
+            ⚠️ <span class="topbar-alert-count">{{ inv.alertes().length }}</span>
+          </button>
+        }
+      </header>
+
+      <app-toast />
+
+      <main class="content">
+        <router-outlet />
+      </main>
     </div>
-  </header>
 
-  <!-- TOAST -->
-  <app-toast />
+    <!-- BOTTOM NAV (mobile) -->
+    <nav class="bottom-nav">
+      @for (tab of tabs; track tab.path) {
+        <a class="bnav-link"
+           [routerLink]="tab.path"
+           routerLinkActive="bnav-link--active"
+           [routerLinkActiveOptions]="{ exact: true }">
+          <span class="bnav-icon">
+            {{ tab.icon }}
+            @if (tab.path === 'inventaire' && inv.alertes().length > 0) {
+              <span class="bnav-dot"></span>
+            }
+          </span>
+          <span class="bnav-label">{{ tab.label }}</span>
+        </a>
+      }
+      <button class="bnav-link" (click)="moreMenuOpen.set(true)">
+        <span class="bnav-icon">⋯</span>
+        <span class="bnav-label">Plus</span>
+      </button>
+    </nav>
 
-  <!-- CONTENT -->
-  <main class="content">
-    <router-outlet />
-  </main>
+    <!-- MORE SHEET (mobile) -->
+    @if (moreMenuOpen()) {
+      <div class="sheet-backdrop" (click)="moreMenuOpen.set(false)">
+        <div class="sheet" (click)="$event.stopPropagation()">
+          <div class="sheet-handle"></div>
+          <a class="sheet-link" routerLink="profil" (click)="moreMenuOpen.set(false)">
+            <span class="nav-icon">👤</span> Profil
+          </a>
+          @if (auth.isAdmin()) {
+            <a class="sheet-link" routerLink="utilisateurs" (click)="moreMenuOpen.set(false)">
+              <span class="nav-icon">👥</span> Utilisateurs
+            </a>
+          }
+          <button class="sheet-link sheet-link--danger" (click)="logout()">
+            <span class="nav-icon">⏻</span> Déconnexion
+          </button>
+        </div>
+      </div>
+    }
 
-</div>
+  </div>
+
+}
