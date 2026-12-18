@@ -46,3 +46,8 @@ backend.md
 docker-compose.yml
 Dockerfile
 .dockerignore
+
+polo-logistique-api/node_modules
+polo-logistique-api/dist
+polo-logistique/.vscode
+polo-logistique/.angular
