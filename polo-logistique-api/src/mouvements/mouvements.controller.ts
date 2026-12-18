@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Query, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -7,10 +7,13 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiQuery,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { MouvementsService } from './mouvements.service';
 import { CreateMouvementDto } from './dto/create-mouvement.dto';
 import { Mouvement } from './mouvement.entity';
+import { JwtAuthGuard } from '../auth/jwt.guard';
+import { AdminGuard } from '../auth/admin.guard';
 
 @ApiTags('mouvements')
 @Controller('mouvements')
@@ -26,6 +29,8 @@ export class MouvementsController {
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Enregistrer un mouvement (met à jour le stock du produit)' })
   @ApiCreatedResponse({ type: Mouvement })
   @ApiNotFoundResponse({ description: 'Produit introuvable' })
@@ -34,7 +39,9 @@ export class MouvementsController {
   }
 
   @Delete()
-  @ApiOperation({ summary: 'Supprimer tous les mouvements (les stocks ne sont pas modifiés)' })
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Supprimer tous les mouvements (admin uniquement, les stocks ne sont pas modifiés)' })
   @ApiNoContentResponse()
   clearAll() {
     return this.svc.clearAll();

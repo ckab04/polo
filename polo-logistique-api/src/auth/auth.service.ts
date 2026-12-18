@@ -34,10 +34,16 @@ export class AuthService implements OnModuleInit {
   }
 
   async login(username: string, password: string): Promise<{ access_token: string }> {
-    const user = await this.users.findOneBy({ username });
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    // Accounts created by invitation use the (lower-cased) email as username.
+    const login = (username ?? '').trim();
+    const user = await this.users.findOneBy({ username: login.includes('@') ? login.toLowerCase() : login });
+    if (!user || !(await bcrypt.compare(password ?? '', user.passwordHash))) {
       throw new UnauthorizedException('Identifiants invalides');
     }
+    return this.issueToken(user);
+  }
+
+  issueToken(user: Pick<User, 'id' | 'username' | 'isAdmin'>): { access_token: string } {
     return {
       access_token: this.jwt.sign({ sub: user.username, id: user.id, isAdmin: user.isAdmin }),
     };

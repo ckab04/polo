@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Body, ParseIntPipe, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -6,10 +6,13 @@ import {
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ProduitsService } from './produits.service';
 import { CreateProduitDto, UpdateStockDto } from './dto/create-produit.dto';
 import { Produit } from './produit.entity';
+import { JwtAuthGuard } from '../auth/jwt.guard';
+import { AdminGuard } from '../auth/admin.guard';
 
 @ApiTags('produits')
 @Controller('produits')
@@ -24,6 +27,8 @@ export class ProduitsController {
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Créer un produit (stock initial = 0)' })
   @ApiCreatedResponse({ type: Produit })
   create(@Body() body: CreateProduitDto) {
@@ -31,6 +36,8 @@ export class ProduitsController {
   }
 
   @Patch(':id/stock')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Ajuster le stock d’un produit (delta positif ou négatif)' })
   @ApiOkResponse({ type: Produit })
   @ApiNotFoundResponse({ description: 'Produit introuvable' })
@@ -42,7 +49,9 @@ export class ProduitsController {
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Supprimer un produit' })
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Supprimer un produit (admin uniquement)' })
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ description: 'Produit introuvable' })
   remove(@Param('id', ParseIntPipe) id: number) {
@@ -50,7 +59,9 @@ export class ProduitsController {
   }
 
   @Post('reset')
-  @ApiOperation({ summary: 'Remettre tous les stocks à zéro' })
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Remettre tous les stocks à zéro (admin uniquement)' })
   @ApiNoContentResponse()
   resetStocks() {
     return this.svc.resetStocks();
