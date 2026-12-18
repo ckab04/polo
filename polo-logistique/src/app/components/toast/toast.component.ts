@@ -14,22 +14,22 @@ import { ToastService } from '../../services/toast.service';
   styles: [`
     .toast {
       position: fixed;
-      top: 16px;
-      right: 16px;
+      top: 18px;
+      right: 18px;
       z-index: 9999;
-      background: #198754;
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 10px;
-      box-shadow: 0 4px 20px rgba(0,0,0,.25);
+      background: var(--navy2);
+      color: var(--surface);
+      padding: 14px 18px;
+      border-radius: 18px;
+      box-shadow: 0 16px 40px rgba(20,20,43,.15);
       font-size: 13px;
-      font-weight: bold;
-      max-width: 300px;
-      animation: slideIn .2s ease;
+      font-weight: 700;
+      max-width: 320px;
+      animation: slideIn .22s ease;
     }
-    .toast--err { background: #DC3545; }
+    .toast--err { background: var(--red); }
     @keyframes slideIn {
-      from { opacity: 0; transform: translateY(-8px); }
+      from { opacity: 0; transform: translateY(-12px); }
       to   { opacity: 1; transform: translateY(0); }
     }
   `],

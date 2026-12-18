@@ -2,7 +2,7 @@
 
   <!-- ── Page actions ──────────────────────────────────────── -->
   <div class="page-actions">
-    <button class="btn-print no-print" (click)="print()">🖨️ Imprimer</button>
+    <button class="btn btn--ghost no-print" (click)="print()">🖨️ Imprimer</button>
   </div>
 
   <!-- ── Hero header ───────────────────────────────────────── -->
@@ -110,9 +110,9 @@
               <div class="stock-info">
                 <div class="stock-name-row">
                   <span class="stock-nom">{{ p.nom }}</span>
-                  <span class="stock-status-label"
-                        [style.color]="stockColor(p.stock, p.min)">
-                    {{ stockLabel(p.stock, p.min) }}
+                  <span class="stock-status-label" [style.--stock-color]="stockColor(p.stock, p.min)">
+                    <span class="stock-status-dot" [style.background]="stockColor(p.stock, p.min)"></span>
+                    <span [style.color]="stockColor(p.stock, p.min)">{{ stockLabel(p.stock, p.min) }}</span>
                   </span>
                 </div>
                 <div class="stock-bar-row">
@@ -122,7 +122,7 @@
                          [style.background]="stockColor(p.stock, p.min)">
                     </div>
                   </div>
-                  <span class="stock-fraction" [style.color]="stockColor(p.stock, p.min)">
+                  <span class="stock-fraction">
                     {{ p.stock }} {{ p.unite }} · min. {{ p.min }}
                   </span>
                 </div>
