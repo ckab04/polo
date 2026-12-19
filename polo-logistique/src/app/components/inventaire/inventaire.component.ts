@@ -2,6 +2,7 @@ import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InventaireService } from '../../services/inventaire.service';
 import { ToastService } from '../../services/toast.service';
+import { AuthService } from '../../services/auth.service';
 import { CATEGORIES } from '../../models';
 
 @Component({
@@ -14,6 +15,7 @@ import { CATEGORIES } from '../../models';
 export class InventaireComponent implements OnDestroy {
   inv = inject(InventaireService);
   toast = inject(ToastService);
+  auth = inject(AuthService);
 
   categories = CATEGORIES;
   searchTerm = signal('');
@@ -94,7 +96,7 @@ export class InventaireComponent implements OnDestroy {
       this.toast.show('Remplissez tous les champs', 'err');
       return;
     }
-    this.inv.ajouterProduit(this.newP.nom, this.newP.categorie, this.newP.unite, +this.newP.min);
+    if (!this.inv.ajouterProduit(this.newP.nom, this.newP.categorie, this.newP.unite, +this.newP.min)) return;
     this.newP = { nom: '', categorie: '💧 Boissons', unite: '', min: 1 };
     this.addMode.set(false);
     this.toast.show('✅ Produit ajouté');
@@ -116,7 +118,7 @@ export class InventaireComponent implements OnDestroy {
     if (id === null) return;
     if (this.deleteTimer) clearTimeout(this.deleteTimer);
     this.confirmDeleteId.set(null);
-    this.inv.supprimerProduit(id);
+    if (!this.inv.supprimerProduit(id)) return;
     this.toast.show('Produit supprimé', 'err');
   }
 
@@ -134,7 +136,7 @@ export class InventaireComponent implements OnDestroy {
   confirmerReset(): void {
     if (this.resetTimer) clearTimeout(this.resetTimer);
     this.confirmReset.set(false);
-    this.inv.resetStocks();
+    if (!this.inv.resetStocks()) return;
     this.toast.show('Stocks réinitialisés');
   }
 }

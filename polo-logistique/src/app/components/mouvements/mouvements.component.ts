@@ -1,7 +1,9 @@
 import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { InventaireService } from '../../services/inventaire.service';
 import { ToastService } from '../../services/toast.service';
+import { AuthService } from '../../services/auth.service';
 import { Produit } from '../../models';
 
 type HistFilter = 'all' | 'entree' | 'sortie';
@@ -9,13 +11,14 @@ type HistFilter = 'all' | 'entree' | 'sortie';
 @Component({
   selector: 'app-mouvements',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './mouvements.component.html',
   styleUrls: ['./mouvements.component.scss'],
 })
 export class MouvementsComponent implements OnDestroy {
   inv = inject(InventaireService);
   toast = inject(ToastService);
+  auth = inject(AuthService);
 
   form = {
     produitId: '',
@@ -88,6 +91,7 @@ export class MouvementsComponent implements OnDestroy {
       qte,
       this.form.note
     );
+    if (nom === null) return;
     this.form = { produitId: '', type: 'sortie', quantite: 1, note: '' };
     this.toast.show(`${type === 'entree' ? '📥 Entrée' : '📤 Sortie'} enregistrée — ${nom}`);
   }

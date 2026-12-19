@@ -32,24 +32,33 @@
       </nav>
 
       <div class="sidebar-footer">
-        <a class="nav-link nav-link--sub"
-           routerLink="profil"
-           routerLinkActive="nav-link--active">
-          <span class="nav-icon">👤</span>
-          <span class="nav-label">Profil</span>
-        </a>
-        @if (auth.isAdmin()) {
+        @if (auth.isLoggedIn()) {
           <a class="nav-link nav-link--sub"
-             routerLink="utilisateurs"
+             routerLink="profil"
              routerLinkActive="nav-link--active">
-            <span class="nav-icon">👥</span>
-            <span class="nav-label">Utilisateurs</span>
+            <span class="nav-icon">👤</span>
+            <span class="nav-label">Profil</span>
+          </a>
+          @if (auth.isAdmin()) {
+            <a class="nav-link nav-link--sub"
+               routerLink="utilisateurs"
+               routerLinkActive="nav-link--active">
+              <span class="nav-icon">👥</span>
+              <span class="nav-label">Utilisateurs</span>
+            </a>
+          }
+          <button class="nav-link nav-link--sub nav-link--logout" (click)="logout()">
+            <span class="nav-icon">⏻</span>
+            <span class="nav-label">Déconnexion</span>
+          </button>
+        } @else {
+          <a class="nav-link nav-link--sub"
+             routerLink="/login"
+             [queryParams]="{ returnUrl: routerUrl() }">
+            <span class="nav-icon">🔑</span>
+            <span class="nav-label">Se connecter</span>
           </a>
         }
-        <button class="nav-link nav-link--sub nav-link--logout" (click)="logout()">
-          <span class="nav-icon">⏻</span>
-          <span class="nav-label">Déconnexion</span>
-        </button>
       </div>
     </aside>
 
@@ -101,17 +110,25 @@
       <div class="sheet-backdrop" (click)="moreMenuOpen.set(false)">
         <div class="sheet" (click)="$event.stopPropagation()">
           <div class="sheet-handle"></div>
-          <a class="sheet-link" routerLink="profil" (click)="moreMenuOpen.set(false)">
-            <span class="nav-icon">👤</span> Profil
-          </a>
-          @if (auth.isAdmin()) {
-            <a class="sheet-link" routerLink="utilisateurs" (click)="moreMenuOpen.set(false)">
-              <span class="nav-icon">👥</span> Utilisateurs
+          @if (auth.isLoggedIn()) {
+            <a class="sheet-link" routerLink="profil" (click)="moreMenuOpen.set(false)">
+              <span class="nav-icon">👤</span> Profil
+            </a>
+            @if (auth.isAdmin()) {
+              <a class="sheet-link" routerLink="utilisateurs" (click)="moreMenuOpen.set(false)">
+                <span class="nav-icon">👥</span> Utilisateurs
+              </a>
+            }
+            <button class="sheet-link sheet-link--danger" (click)="logout()">
+              <span class="nav-icon">⏻</span> Déconnexion
+            </button>
+          } @else {
+            <a class="sheet-link" routerLink="/login"
+               [queryParams]="{ returnUrl: routerUrl() }"
+               (click)="moreMenuOpen.set(false)">
+              <span class="nav-icon">🔑</span> Se connecter
             </a>
           }
-          <button class="sheet-link sheet-link--danger" (click)="logout()">
-            <span class="nav-icon">⏻</span> Déconnexion
-          </button>
         </div>
       </div>
     }

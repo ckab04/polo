@@ -5,6 +5,15 @@ import { Observable } from 'rxjs';
 
 const TOKEN_KEY = 'polo_token';
 
+export interface Invitation {
+  id: number;
+  email: string;
+  isAdmin: boolean;
+  expiresAt: string;
+  createdBy: string;
+  createdAt: string;
+}
+
 export interface User {
   id: number;
   username: string;
@@ -41,12 +50,47 @@ export class AuthService {
     return this.http
       .post<{ access_token: string }>('/api/auth/login', { username, password })
       .pipe(
-        tap(res => {
-          localStorage.setItem(TOKEN_KEY, res.access_token);
-          this._token.set(res.access_token);
-        }),
+        tap(res => this.setToken(res.access_token)),
         map(() => void 0),
       );
+  }
+
+  private setToken(token: string): void {
+    localStorage.setItem(TOKEN_KEY, token);
+    this._token.set(token);
+  }
+
+  // --- Invitations ---
+
+  /** Admin: create a single-use link (valid 7 days). Returns the full URL to share. */
+  createInvitation(email: string, isAdmin: boolean): Observable<{ link: string; email: string; expiresAt: string }> {
+    return this.http
+      .post<{ token: string; email: string; expiresAt: string }>('/api/auth/invitations', { email, isAdmin })
+      .pipe(map(r => ({
+        link: `${location.origin}${location.pathname}#/invitation/${r.token}`,
+        email: r.email,
+        expiresAt: r.expiresAt,
+      })));
+  }
+
+  getInvitations(): Observable<Invitation[]> {
+    return this.http.get<Invitation[]>('/api/auth/invitations');
+  }
+
+  revokeInvitation(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/auth/invitations/${id}`);
+  }
+
+  /** Public: check a link. */
+  getInvitationInfo(token: string): Observable<{ email: string; expiresAt: string }> {
+    return this.http.get<{ email: string; expiresAt: string }>(`/api/auth/invitations/token/${encodeURIComponent(token)}`);
+  }
+
+  /** Public: create the account and log in. */
+  acceptInvitation(token: string, password: string): Observable<void> {
+    return this.http
+      .post<{ access_token: string }>(`/api/auth/invitations/token/${encodeURIComponent(token)}/accept`, { password })
+      .pipe(tap(res => this.setToken(res.access_token)), map(() => void 0));
   }
 
   /** Clear credentials and stay on the current page (still viewable read-only). */

@@ -1,84 +1,92 @@
 <div class="mouvements">
 
-  <!-- ── Formulaire ───────────────────────────────────────── -->
-  <div class="form-card">
+  @if (auth.isLoggedIn()) {
+    <!-- ── Formulaire ───────────────────────────────────────── -->
+    <div class="form-card">
 
-    <!-- Type toggle -->
-    <div class="type-toggle">
-      <button class="type-btn"
-              [class.type-btn--sortie-active]="form.type === 'sortie'"
-              (click)="form.type = 'sortie'">
-        📤 Sortie
-      </button>
-      <button class="type-btn"
-              [class.type-btn--entree-active]="form.type === 'entree'"
-              (click)="form.type = 'entree'">
-        📥 Entrée
-      </button>
-    </div>
+      <!-- Type toggle -->
+      <div class="type-toggle">
+        <button class="type-btn"
+                [class.type-btn--sortie-active]="form.type === 'sortie'"
+                (click)="form.type = 'sortie'">
+          📤 Sortie
+        </button>
+        <button class="type-btn"
+                [class.type-btn--entree-active]="form.type === 'entree'"
+                (click)="form.type = 'entree'">
+          📥 Entrée
+        </button>
+      </div>
 
-    <!-- Product selector -->
-    <div class="field">
-      <label class="field-label">Produit</label>
-      <select class="inp" [(ngModel)]="form.produitId">
-        <option value="">— Sélectionner un produit —</option>
-        @for (p of inv.produits(); track p.id) {
-          <option [value]="p.id">{{ p.nom }}</option>
-        }
-      </select>
-    </div>
+      <!-- Product selector -->
+      <div class="field">
+        <label class="field-label">Produit</label>
+        <select class="inp" [(ngModel)]="form.produitId">
+          <option value="">— Sélectionner un produit —</option>
+          @for (p of inv.produits(); track p.id) {
+            <option [value]="p.id">{{ p.nom }}</option>
+          }
+        </select>
+      </div>
 
-    <!-- Stock preview -->
-    @if (selectedProduit) {
-      <div class="stock-preview" [class.stock-preview--entree]="form.type === 'entree'" [class.stock-preview--sortie]="form.type === 'sortie'">
-        <div class="preview-item">
-          <span class="preview-label">Stock actuel</span>
-          <span class="preview-val" [style.color]="stockColor(selectedProduit.stock, selectedProduit.min)">
-            {{ selectedProduit.stock }} {{ selectedProduit.unite }}
-          </span>
+      <!-- Stock preview -->
+      @if (selectedProduit) {
+        <div class="stock-preview" [class.stock-preview--entree]="form.type === 'entree'" [class.stock-preview--sortie]="form.type === 'sortie'">
+          <div class="preview-item">
+            <span class="preview-label">Stock actuel</span>
+            <span class="preview-val" [style.color]="stockColor(selectedProduit.stock, selectedProduit.min)">
+              {{ selectedProduit.stock }} {{ selectedProduit.unite }}
+            </span>
+          </div>
+          <div class="preview-arrow">→</div>
+          <div class="preview-item">
+            <span class="preview-label">Après</span>
+            <span class="preview-val preview-val--after"
+                  [style.color]="stockColor(previewStock ?? 0, selectedProduit.min)">
+              {{ previewStock }} {{ selectedProduit.unite }}
+            </span>
+          </div>
         </div>
-        <div class="preview-arrow">→</div>
-        <div class="preview-item">
-          <span class="preview-label">Après</span>
-          <span class="preview-val preview-val--after"
-                [style.color]="stockColor(previewStock ?? 0, selectedProduit.min)">
-            {{ previewStock }} {{ selectedProduit.unite }}
-          </span>
+      }
+
+      <!-- Quantity stepper -->
+      <div class="field">
+        <label class="field-label">Quantité</label>
+        <div class="qty-row">
+          <button class="qty-btn qty-btn--minus" (click)="adjustQty(-1)" [disabled]="form.quantite <= 1">−</button>
+          <input class="qty-inp" type="number" min="0.5" step="0.5" [(ngModel)]="form.quantite" />
+          <button class="qty-btn qty-btn--plus" (click)="adjustQty(1)">+</button>
+        </div>
+        <div class="quick-chips">
+          @for (v of [1, 2, 5, 10]; track v) {
+            <button class="chip" [class.chip--active]="form.quantite === v" (click)="setQty(v)">{{ v }}</button>
+          }
         </div>
       </div>
-    }
 
-    <!-- Quantity stepper -->
-    <div class="field">
-      <label class="field-label">Quantité</label>
-      <div class="qty-row">
-        <button class="qty-btn qty-btn--minus" (click)="adjustQty(-1)" [disabled]="form.quantite <= 1">−</button>
-        <input class="qty-inp" type="number" min="0.5" step="0.5" [(ngModel)]="form.quantite" />
-        <button class="qty-btn qty-btn--plus" (click)="adjustQty(1)">+</button>
+      <!-- Note -->
+      <div class="field">
+        <label class="field-label">Note <span class="field-opt">(optionnel)</span></label>
+        <input class="inp" [(ngModel)]="form.note"
+               placeholder="ex : acheté chez Carrefour, utilisé pour le service..." />
       </div>
-      <div class="quick-chips">
-        @for (v of [1, 2, 5, 10]; track v) {
-          <button class="chip" [class.chip--active]="form.quantite === v" (click)="setQty(v)">{{ v }}</button>
-        }
-      </div>
+
+      <!-- Submit -->
+      <button class="btn"
+              [class.btn--success]="form.type === 'entree'"
+              [class.btn--danger]="form.type === 'sortie'"
+              (click)="enregistrer()">
+        {{ form.type === 'entree' ? '📥 Enregistrer l\'entrée' : '📤 Enregistrer la sortie' }}
+      </button>
+
     </div>
-
-    <!-- Note -->
-    <div class="field">
-      <label class="field-label">Note <span class="field-opt">(optionnel)</span></label>
-      <input class="inp" [(ngModel)]="form.note"
-             placeholder="ex : acheté chez Carrefour, utilisé pour le service..." />
+  } @else {
+    <div class="form-card form-card--locked">
+      <div class="locked-title">🔒 Connexion requise</div>
+      <p class="locked-text">Connectez-vous pour enregistrer une entrée ou une sortie de stock.</p>
+      <a class="btn btn--primary" routerLink="/login" [queryParams]="{ returnUrl: '/mouvements' }">Se connecter</a>
     </div>
-
-    <!-- Submit -->
-    <button class="btn"
-            [class.btn--success]="form.type === 'entree'"
-            [class.btn--danger]="form.type === 'sortie'"
-            (click)="enregistrer()">
-      {{ form.type === 'entree' ? '📥 Enregistrer l\'entrée' : '📤 Enregistrer la sortie' }}
-    </button>
-
-  </div>
+  }
 
   <!-- ── Historique ────────────────────────────────────────── -->
   <div class="hist-card">
@@ -90,7 +98,7 @@
         <span class="count-chip count-chip--green">+{{ nbEntrees }}</span>
         <span class="count-chip count-chip--red">−{{ nbSorties }}</span>
       </div>
-      @if (inv.mouvements().length > 0) {
+      @if (inv.mouvements().length > 0 && auth.isAdmin()) {
         @if (confirmClear()) {
           <div class="inline-confirm">
             <span class="inline-confirm-label">Effacer tout ?</span>

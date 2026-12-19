@@ -77,47 +77,84 @@
     }
   </section>
 
-  <!-- Create user form -->
+  <!-- Invite form -->
   <section class="card">
-    <h3 class="card-title">Créer un utilisateur</h3>
-    <form class="form" (ngSubmit)="register()">
+    <h3 class="card-title">Inviter une personne</h3>
+    <p class="card-help">
+      Un lien personnel est créé, valable 7 jours et utilisable une seule fois.
+      Envoyez-le à la personne (email, WhatsApp…) : elle choisira son mot de passe,
+      et son email sera son identifiant de connexion.
+    </p>
+    <form class="form" (ngSubmit)="invite()">
       <div class="field">
-        <label for="new-username">Nom d'utilisateur</label>
+        <label for="invite-email">Email</label>
         <input
-          id="new-username"
-          type="text"
-          [(ngModel)]="newUsername"
-          name="newUsername"
-          placeholder="ex: marie"
+          id="invite-email"
+          type="email"
+          [(ngModel)]="inviteEmail"
+          name="inviteEmail"
+          placeholder="ex: marie@exemple.com"
           autocomplete="off"
-          required
-        />
-      </div>
-      <div class="field">
-        <label for="new-password">Mot de passe</label>
-        <input
-          id="new-password"
-          type="password"
-          [(ngModel)]="newPassword"
-          name="newPassword"
-          placeholder="••••••••"
-          autocomplete="new-password"
           required
         />
       </div>
       <div class="field field--checkbox">
         <label class="checkbox-label">
-          <input
-            type="checkbox"
-            [(ngModel)]="newIsAdmin"
-            name="newIsAdmin"
-          />
+          <input type="checkbox" [(ngModel)]="inviteIsAdmin" name="inviteIsAdmin" />
           Administrateur
         </label>
       </div>
-      <button type="submit" class="btn btn--primary" [disabled]="submitting() || !newUsername.trim() || !newPassword">
-        {{ submitting() ? 'Création…' : 'Créer' }}
+      <button type="submit" class="btn btn--primary" [disabled]="inviting() || !inviteEmail.trim()">
+        {{ inviting() ? 'Création…' : "Créer le lien d'invitation" }}
       </button>
     </form>
+
+    @if (generated(); as inv) {
+      <div class="invite-result">
+        <div class="invite-result-title">Lien pour {{ inv.email }}</div>
+        <div class="invite-result-row">
+          <input class="invite-result-link" type="text" [value]="inv.link" readonly
+                 (focus)="$any($event.target).select()" />
+          <button type="button" class="btn btn--primary" (click)="copyLink()">
+            {{ copied() ? '✓ Copié' : 'Copier' }}
+          </button>
+        </div>
+        <div class="invite-result-note">
+          Copiez-le maintenant : il ne sera plus affiché. Expire le {{ inv.expiresAt | date: 'dd/MM/yyyy à HH:mm' }}.
+        </div>
+      </div>
+    }
   </section>
+
+  <!-- Pending invitations -->
+  @if (invitations().length > 0) {
+    <section class="card">
+      <h3 class="card-title">Invitations en attente</h3>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Email</th>
+            <th>Rôle</th>
+            <th>Expire le</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (inv of invitations(); track inv.id) {
+            <tr>
+              <td class="col-username">{{ inv.email }}</td>
+              <td class="col-role">
+                <span class="badge" [class.badge--admin]="inv.isAdmin">{{ inv.isAdmin ? 'Admin' : 'Utilisateur' }}</span>
+              </td>
+              <td class="col-date">{{ inv.expiresAt | date: 'dd/MM/yyyy' }}</td>
+              <td class="col-action">
+                <button type="button" class="btn btn--ghost" (click)="revoke(inv)">Annuler</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="card-help">Lien perdu ? Ré-invitez la même adresse : un nouveau lien remplace l'ancien.</p>
+    </section>
+  }
 </div>

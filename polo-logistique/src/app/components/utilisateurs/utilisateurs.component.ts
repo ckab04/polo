@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { AuthService, User } from '../../services/auth.service';
+import { AuthService, Invitation, User } from '../../services/auth.service';
 
 @Component({
   selector: 'app-utilisateurs',
@@ -18,11 +18,13 @@ export class UtilisateursComponent implements OnInit {
   error      = signal('');
   success    = signal('');
 
-  // Create form
-  newUsername = '';
-  newPassword = '';
-  newIsAdmin  = false;
-  submitting  = signal(false);
+  // Invitations
+  invitations   = signal<Invitation[]>([]);
+  inviteEmail   = '';
+  inviteIsAdmin = false;
+  inviting      = signal(false);
+  generated     = signal<{ link: string; email: string; expiresAt: string } | null>(null);
+  copied        = signal(false);
 
   // Per-user inline password change
   changingPasswordFor = signal<number | null>(null);
@@ -31,6 +33,7 @@ export class UtilisateursComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadUsers();
+    this.loadInvitations();
   }
 
   loadUsers(): void {
@@ -41,25 +44,58 @@ export class UtilisateursComponent implements OnInit {
     });
   }
 
-  register(): void {
-    if (!this.newUsername.trim() || !this.newPassword) return;
+  loadInvitations(): void {
+    this.auth.getInvitations().subscribe({
+      next: list => this.invitations.set(list),
+      error: () => this.error.set('Impossible de charger les invitations.'),
+    });
+  }
+
+  invite(): void {
+    const email = this.inviteEmail.trim();
+    if (!email) return;
     this.error.set('');
     this.success.set('');
-    this.submitting.set(true);
+    this.copied.set(false);
+    this.inviting.set(true);
 
-    this.auth.register(this.newUsername.trim(), this.newPassword, this.newIsAdmin).subscribe({
-      next: () => {
-        this.success.set(`Utilisateur "${this.newUsername.trim()}" créé.`);
-        this.newUsername = '';
-        this.newPassword = '';
-        this.newIsAdmin  = false;
-        this.submitting.set(false);
-        this.loadUsers();
+    this.auth.createInvitation(email, this.inviteIsAdmin).subscribe({
+      next: inv => {
+        this.generated.set(inv);
+        this.inviteEmail   = '';
+        this.inviteIsAdmin = false;
+        this.inviting.set(false);
+        this.loadInvitations();
       },
       error: (err) => {
-        this.error.set(err?.error?.message ?? 'Erreur lors de la création.');
-        this.submitting.set(false);
+        this.error.set(err?.error?.message ?? "Erreur lors de la création de l'invitation.");
+        this.inviting.set(false);
       },
+    });
+  }
+
+  async copyLink(): Promise<void> {
+    const inv = this.generated();
+    if (!inv) return;
+    try {
+      await navigator.clipboard.writeText(inv.link);
+      this.copied.set(true);
+    } catch {
+      // Clipboard API unavailable (e.g. plain HTTP): the link stays selectable in the field.
+      this.error.set('Copie impossible : sélectionnez le lien et copiez-le manuellement.');
+    }
+  }
+
+  revoke(inv: Invitation): void {
+    this.error.set('');
+    this.success.set('');
+    this.auth.revokeInvitation(inv.id).subscribe({
+      next: () => {
+        this.success.set(`Invitation pour "${inv.email}" annulée.`);
+        if (this.generated()?.email === inv.email) this.generated.set(null);
+        this.loadInvitations();
+      },
+      error: (err) => this.error.set(err?.error?.message ?? "Erreur lors de l'annulation."),
     });
   }
 

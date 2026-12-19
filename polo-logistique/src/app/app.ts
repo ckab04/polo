@@ -37,7 +37,7 @@ export class App {
   tabs = TABS;
   moreMenuOpen = signal(false);
 
-  private routerUrl = toSignal(
+  routerUrl = toSignal(
     this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map(e => e.urlAfterRedirects),
@@ -45,7 +45,7 @@ export class App {
     { initialValue: this.router.url },
   );
 
-  isLoginPage = computed(() => this.routerUrl().startsWith('/login'));
+  isLoginPage = computed(() => /^\/(login|invitation)/.test(this.routerUrl()));
 
   pageTitle = computed(() => {
     const segment = this.routerUrl().split('/').filter(Boolean)[0] ?? 'dashboard';
@@ -56,9 +56,13 @@ export class App {
     this.router.navigate(['/inventaire']);
   }
 
+  /** Log out but stay on the page (read-only), unless it requires a login. */
   logout(): void {
     this.moreMenuOpen.set(false);
     this.auth.logout();
-    this.router.navigate(['/login']);
+    const url = this.routerUrl();
+    if (url.startsWith('/profil') || url.startsWith('/utilisateurs')) {
+      this.router.navigate(['/dashboard']);
+    }
   }
 }

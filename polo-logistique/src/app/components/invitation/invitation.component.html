@@ -1,0 +1,60 @@
+<div class="login-wrap">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="login-card"><p class="login-sub">Vérification de l'invitation…</p></div>
+    }
+
+    @case ('invalid') {
+      <div class="login-card">
+        <div class="login-header">
+          <div class="login-logo">📦</div>
+          <div>
+            <h1 class="login-title">Pôle Logistique</h1>
+            <p class="login-sub">Invitation</p>
+          </div>
+        </div>
+        <div class="login-error">{{ error() }}</div>
+        <p class="invite-hint">Demandez un nouveau lien à un administrateur.</p>
+        <a class="login-btn invite-link-btn" routerLink="/dashboard">Aller à l'accueil</a>
+      </div>
+    }
+
+    @case ('ready') {
+      <form class="login-card" (ngSubmit)="submit()">
+        <div class="login-header">
+          <div class="login-logo">📦</div>
+          <div>
+            <h1 class="login-title">Pôle Logistique</h1>
+            <p class="login-sub">Créez votre compte</p>
+          </div>
+        </div>
+
+        @if (error()) {
+          <div class="login-error">{{ error() }}</div>
+        }
+
+        <div class="field">
+          <label for="email">Email (votre identifiant)</label>
+          <input id="email" type="email" [value]="email()" name="email" autocomplete="username" readonly />
+        </div>
+
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <input id="password" type="password" [(ngModel)]="password" name="password"
+                 autocomplete="new-password" [placeholder]="'Au moins ' + minLength + ' caractères'" required />
+        </div>
+
+        <div class="field">
+          <label for="confirm">Confirmer le mot de passe</label>
+          <input id="confirm" type="password" [(ngModel)]="confirm" name="confirm"
+                 autocomplete="new-password" placeholder="••••••••" required />
+        </div>
+
+        <button type="submit" class="login-btn" [disabled]="saving() || !password || !confirm">
+          {{ saving() ? 'Création…' : 'Créer mon compte' }}
+        </button>
+        <p class="invite-hint">Lien valable jusqu'au {{ expiresAt() | date: 'dd/MM/yyyy à HH:mm' }}</p>
+      </form>
+    }
+  }
+</div>
