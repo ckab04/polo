@@ -27,6 +27,10 @@ export class InventaireService {
   private reload(): void {
     this.http.get<Produit[]>(`${this.api}/produits`)
       .subscribe(d => this.produits.set(d));
+    this.reloadMouvements();
+  }
+
+  private reloadMouvements(): void {
     this.http.get<Mouvement[]>(`${this.api}/mouvements`)
       .subscribe(d => this.mouvements.set(d));
   }
@@ -53,8 +57,9 @@ export class InventaireService {
         ? { ...p, stock: Math.max(0, parseFloat((p.stock + delta).toFixed(1))) }
         : p)
     );
+    // The server also records the change as a movement (entrée/sortie).
     this.http.patch(`${this.api}/produits/${id}/stock`, { delta })
-      .subscribe({ error: () => this.reload() });
+      .subscribe({ next: () => this.reloadMouvements(), error: () => this.reload() });
     return true;
   }
 

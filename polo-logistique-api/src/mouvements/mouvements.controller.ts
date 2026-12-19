@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Query, UseGuards, Request } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -34,8 +34,8 @@ export class MouvementsController {
   @ApiOperation({ summary: 'Enregistrer un mouvement (met à jour le stock du produit)' })
   @ApiCreatedResponse({ type: Mouvement })
   @ApiNotFoundResponse({ description: 'Produit introuvable' })
-  create(@Body() body: CreateMouvementDto) {
-    return this.svc.create(body);
+  create(@Body() body: CreateMouvementDto, @Request() req: { user: { username: string } }) {
+    return this.svc.create(body, req.user.username);
   }
 
   @Delete()

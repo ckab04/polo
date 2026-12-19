@@ -31,7 +31,11 @@ export class Mouvement {
   @Column({ default: '' })
   note: string;
 
-  @ApiProperty({ example: '08/05/2026 14:32:10', description: 'Date au format français' })
+  @ApiProperty({ example: 'marie@exemple.com', default: '', description: 'Utilisateur ayant saisi le mouvement' })
+  @Column({ default: '' })
+  auteur: string;
+
+  @ApiProperty({ example: '08/05/2026 14:32:10', description: 'Date au format français (heure de Paris)' })
   @Column()
   date: string;
 }

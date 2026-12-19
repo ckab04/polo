@@ -5,5 +5,6 @@ export interface Mouvement {
   type: 'entree' | 'sortie';
   quantite: number;
   note: string;
+  auteur?: string;
   date: string;
 }

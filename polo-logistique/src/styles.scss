@@ -174,3 +174,19 @@ textarea {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ── Impression : seule la page est imprimée (pas de menu ni de barre) ── */
+@page { margin: 12mm; }
+
+@media print {
+  .sidebar, .topbar, .bottom-nav, .sheet-backdrop, app-toast, .no-print {
+    display: none !important;
+  }
+  .main    { margin-left: 0 !important; min-height: 0 !important; }
+  .content { padding: 0 !important; max-width: none !important; }
+  html, body { background: #fff !important; }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

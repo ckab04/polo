@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, ParseIntPipe, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Body, ParseIntPipe, UseGuards, Request } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -9,6 +9,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ProduitsService } from './produits.service';
+import { MouvementsService } from '../mouvements/mouvements.service';
 import { CreateProduitDto, UpdateStockDto } from './dto/create-produit.dto';
 import { Produit } from './produit.entity';
 import { JwtAuthGuard } from '../auth/jwt.guard';
@@ -17,7 +18,10 @@ import { AdminGuard } from '../auth/admin.guard';
 @ApiTags('produits')
 @Controller('produits')
 export class ProduitsController {
-  constructor(private readonly svc: ProduitsService) {}
+  constructor(
+    private readonly svc: ProduitsService,
+    private readonly mouvements: MouvementsService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Lister tous les produits (triés par catégorie puis nom)' })
@@ -38,14 +42,15 @@ export class ProduitsController {
   @Patch(':id/stock')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Ajuster le stock d’un produit (delta positif ou négatif)' })
+  @ApiOperation({ summary: 'Ajuster le stock d’un produit (delta positif ou négatif) — enregistre aussi un mouvement' })
   @ApiOkResponse({ type: Produit })
   @ApiNotFoundResponse({ description: 'Produit introuvable' })
   updateStock(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: UpdateStockDto,
+    @Request() req: { user: { username: string } },
   ) {
-    return this.svc.updateStock(id, body.delta);
+    return this.mouvements.ajusterStock(id, body.delta, req.user.username);
   }
 
   @Delete(':id')

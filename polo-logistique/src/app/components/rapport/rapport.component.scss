@@ -484,8 +484,96 @@
   color: var(--muted);
 }
 
+/* ── Période ───────────────────────────────── */
+.page-actions {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.periode-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.periode-label { font-size: 12px; font-weight: 700; color: var(--muted); }
+.periode-select,
+.periode-date {
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.periode-sep { color: var(--muted); }
+.hero-periode { margin-top: 4px; font-size: 12px; opacity: .8; }
+.activite-bloc { display: flex; flex-direction: column; gap: 14px; }
+.periode-titre {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+
+/* ── Tableaux des mouvements ────────────────────── */
+.mvt-empty { padding: 20px; color: var(--muted); font-size: 13px; text-align: center; }
+.mvt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.mvt-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.mvt-table td {
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+.mvt-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mvt-table tr { break-inside: avoid; }
+.mvt-cat td {
+  background: var(--surface-2);
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--navy);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.mvt-table tfoot td { font-weight: 800; border-bottom: none; background: var(--surface-2); }
+.mvt-in    { color: var(--green) !important; font-weight: 700; }
+.mvt-out   { color: var(--red) !important; font-weight: 700; }
+.mvt-solde { font-weight: 700; }
+.mvt-muted { color: var(--muted) !important; font-size: 12px; }
+.mvt-date  { white-space: nowrap; font-family: var(--font-mono); font-size: 12px; }
+
+.mvt-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+@media (max-width: 640px) {
+  .mvt-table { font-size: 12px; }
+  .mvt-table th, .mvt-table td { padding-left: 10px; padding-right: 10px; }
+  .mvt-date { font-size: 11px; }
+  .mvt-table--detail th:nth-child(5),
+  .mvt-table--detail td:nth-child(5) { display: none; } /* note: trop étroit sur téléphone */
+}
+
 @media print {
   .no-print { display: none !important; }
+  .mvt-table--detail th:nth-child(5),
+  .mvt-table--detail td:nth-child(5) { display: table-cell !important; }
+  .section-card { break-inside: auto; }
+  .hero, .activite-bloc, .team-card { break-inside: avoid; }
   .rapport { gap: 10px; }
   .hero,
   .activite-card,

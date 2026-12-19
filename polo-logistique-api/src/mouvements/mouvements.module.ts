@@ -10,5 +10,6 @@ import { MouvementsController } from './mouvements.controller';
   imports: [TypeOrmModule.forFeature([Mouvement, Produit]), AuthModule],
   providers: [MouvementsService],
   controllers: [MouvementsController],
+  exports: [MouvementsService],
 })
 export class MouvementsModule {}

@@ -130,7 +130,7 @@
           <div class="hist-accent" [class.hist-accent--green]="m.type === 'entree'" [class.hist-accent--red]="m.type === 'sortie'"></div>
           <div class="hist-body">
             <span class="hist-nom">{{ m.produitNom }}</span>
-            <span class="hist-meta">{{ m.date }}{{ m.note ? ' · ' + m.note : '' }}</span>
+            <span class="hist-meta">{{ m.date }}{{ m.note ? ' · ' + m.note : '' }}{{ m.auteur ? ' · ' + m.auteur : '' }}</span>
           </div>
           <span class="hist-badge"
                 [class.hist-badge--green]="m.type === 'entree'"

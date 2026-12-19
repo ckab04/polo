@@ -19,13 +19,6 @@ export class ProduitsService {
     return this.repo.save(p);
   }
 
-  async updateStock(id: number, delta: number): Promise<Produit> {
-    const p = await this.repo.findOneBy({ id });
-    if (!p) throw new NotFoundException(`Produit #${id} introuvable`);
-    p.stock = Math.max(0, parseFloat((p.stock + delta).toFixed(1)));
-    return this.repo.save(p);
-  }
-
   async remove(id: number): Promise<void> {
     const p = await this.repo.findOneBy({ id });
     if (!p) throw new NotFoundException(`Produit #${id} introuvable`);

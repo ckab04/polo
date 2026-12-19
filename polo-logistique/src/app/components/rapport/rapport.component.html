@@ -1,8 +1,21 @@
 <div class="rapport">
 
   <!-- ── Page actions ──────────────────────────────────────── -->
-  <div class="page-actions">
-    <button class="btn btn--ghost no-print" (click)="print()">🖨️ Imprimer</button>
+  <div class="page-actions no-print">
+    <div class="periode-picker">
+      <label class="periode-label" for="periode">Période des mouvements</label>
+      <select id="periode" class="periode-select" [value]="periode()" (change)="setPeriode($any($event.target).value)">
+        @for (p of periodes; track p.value) {
+          <option [value]="p.value">{{ p.label }}</option>
+        }
+      </select>
+      @if (periode() === 'perso') {
+        <input class="periode-date" type="date" aria-label="Du" [value]="du()" (change)="du.set($any($event.target).value)" />
+        <span class="periode-sep">→</span>
+        <input class="periode-date" type="date" aria-label="Au" [value]="au()" (change)="au.set($any($event.target).value)" />
+      }
+    </div>
+    <button class="btn btn--ghost" (click)="print()">🖨️ Imprimer / PDF</button>
   </div>
 
   <!-- ── Hero header ───────────────────────────────────────── -->
@@ -11,6 +24,7 @@
       <div class="hero-label">RAPPORT DOMINICAL</div>
       <div class="hero-org">Pôle Logistique · Impact Centre Chrétien La Défense</div>
       <div class="hero-date">{{ dateComplete }}</div>
+      <div class="hero-periode">Mouvements : {{ libellePeriode() }}</div>
     </div>
 
     <div class="hero-divider"></div>
@@ -134,21 +148,107 @@
     }
   </div>
 
-  <!-- ── Activité ───────────────────────────────────────────── -->
-  <div class="activite-grid">
-    <div class="activite-card activite-card--green">
-      <div class="activite-icon">📥</div>
-      <div class="activite-val">{{ nbEntrees }}</div>
-      <div class="activite-lbl">Entrées</div>
-      <div class="activite-sub">unités reçues</div>
-    </div>
-    <div class="activite-card activite-card--red">
-      <div class="activite-icon">📤</div>
-      <div class="activite-val">{{ nbSorties }}</div>
-      <div class="activite-lbl">Sorties</div>
-      <div class="activite-sub">unités distribuées</div>
+  <!-- ── Activité (période choisie) ─────────────────────────── -->
+  <div class="activite-bloc">
+    <div class="periode-titre">Activité · {{ libellePeriode() }}</div>
+    <div class="activite-grid">
+      <div class="activite-card activite-card--green">
+        <div class="activite-icon">📥</div>
+        <div class="activite-val">{{ nbEntrees }}</div>
+        <div class="activite-lbl">Entrées</div>
+        <div class="activite-sub">unités reçues</div>
+      </div>
+      <div class="activite-card activite-card--red">
+        <div class="activite-icon">📤</div>
+        <div class="activite-val">{{ nbSorties }}</div>
+        <div class="activite-lbl">Sorties</div>
+        <div class="activite-sub">unités distribuées</div>
+      </div>
     </div>
   </div>
+
+  <!-- ── Mouvements par produit ─────────────────────────────── -->
+  <div class="section-card print-break">
+    <div class="section-header section-header--navy">
+      <span>📈 Mouvements par produit</span>
+      <span class="section-count">{{ libellePeriode() }}</span>
+    </div>
+    @if (mouvementsPeriode().length === 0) {
+      <div class="mvt-empty">Aucun mouvement sur cette période.</div>
+    } @else {
+      <div class="mvt-scroll">
+      <table class="mvt-table">
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th class="num">Entrées</th>
+            <th class="num">Sorties</th>
+            <th class="num">Solde</th>
+            <th class="num">Stock actuel</th>
+          </tr>
+        </thead>
+        @for (g of mouvementsParCategorie(); track g.cat) {
+          <tbody>
+            <tr class="mvt-cat"><td colspan="5">{{ g.cat }}</td></tr>
+            @for (l of g.items; track l.nom) {
+              <tr>
+                <td>{{ l.nom }}</td>
+                <td class="num mvt-in">{{ l.entrees ? '+' + l.entrees : '–' }}</td>
+                <td class="num mvt-out">{{ l.sorties ? '−' + l.sorties : '–' }}</td>
+                <td class="num mvt-solde">{{ l.solde > 0 ? '+' : (l.solde < 0 ? '−' : '') }}{{ l.solde < 0 ? -l.solde : l.solde }}</td>
+                <td class="num">{{ l.stock === null ? '—' : l.stock + ' ' + l.unite }}</td>
+              </tr>
+            }
+          </tbody>
+        }
+        <tfoot>
+          <tr>
+            <td>Total ({{ mouvementsPeriode().length }} mouvement{{ mouvementsPeriode().length > 1 ? 's' : '' }})</td>
+            <td class="num mvt-in">+{{ nbEntrees }}</td>
+            <td class="num mvt-out">−{{ nbSorties }}</td>
+            <td colspan="2"></td>
+          </tr>
+        </tfoot>
+      </table>
+      </div>
+    }
+  </div>
+
+  <!-- ── Détail des mouvements ──────────────────────────────── -->
+  @if (mouvementsPeriode().length > 0) {
+    <div class="section-card">
+      <div class="section-header section-header--navy">
+        <span>🧾 Détail des mouvements</span>
+        <span class="section-count">{{ mouvementsPeriode().length }}</span>
+      </div>
+      <div class="mvt-scroll">
+      <table class="mvt-table mvt-table--detail">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Produit</th>
+            <th class="num">Quantité</th>
+            <th>Par</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of mouvementsPeriode(); track m.id) {
+            <tr>
+              <td class="mvt-date">{{ m.date }}</td>
+              <td>{{ m.produitNom }}</td>
+              <td class="num" [class.mvt-in]="m.type === 'entree'" [class.mvt-out]="m.type === 'sortie'">
+                {{ m.type === 'entree' ? '+' : '−' }}{{ m.quantite }} {{ uniteDe(m) }}
+              </td>
+              <td class="mvt-muted">{{ m.auteur || '—' }}</td>
+              <td class="mvt-muted">{{ m.note }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      </div>
+    </div>
+  }
 
   <!-- ── Équipe ─────────────────────────────────────────────── -->
   <div class="team-card">
