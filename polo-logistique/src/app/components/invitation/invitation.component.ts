@@ -1,4 +1,5 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, signal, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -15,9 +16,11 @@ const MIN_PASSWORD_LENGTH = 8;
   styleUrls: ['../login/login.component.scss', './invitation.component.scss'],
 })
 export class InvitationComponent implements OnInit {
-  private auth   = inject(AuthService);
-  private router = inject(Router);
-  private token  = inject(ActivatedRoute).snapshot.paramMap.get('token') ?? '';
+  private auth       = inject(AuthService);
+  private router     = inject(Router);
+  private route      = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
+  private token      = '';
 
   readonly minLength = MIN_PASSWORD_LENGTH;
 
@@ -31,15 +34,32 @@ export class InvitationComponent implements OnInit {
   confirm  = '';
 
   ngOnInit(): void {
+    // Angular reuses this page when only the token in the URL changes (e.g. a new link
+    // pasted into a tab already showing an invitation), so react to every token change.
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => this.load(params.get('token') ?? ''));
+  }
+
+  private load(token: string): void {
+    this.token = token;
+    this.state.set('loading');
+    this.error.set('');
+    this.saving.set(false);
+    this.password = '';
+    this.confirm  = '';
+
     // An invitation is for a new person: drop any session already open in this browser.
     this.auth.clearToken();
-    this.auth.getInvitationInfo(this.token).subscribe({
+    this.auth.getInvitationInfo(token).subscribe({
       next: info => {
+        if (token !== this.token) return; // a newer link was opened meanwhile
         this.email.set(info.email);
         this.expiresAt.set(info.expiresAt);
         this.state.set('ready');
       },
       error: err => {
+        if (token !== this.token) return;
         this.error.set(err?.error?.message ?? 'Invitation invalide.');
         this.state.set('invalid');
       },
